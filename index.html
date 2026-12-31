@@ -740,13 +740,15 @@ function ensurePlayer(){
  setTimeout(()=>{if(!ready)status("播放器加载较慢，确认网络能打开 YouTube 后刷新试试")},12000);
 }
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let player=null,ready=false,playing=false,mode="single",loop=false,cur=-1,rate=1,cal=loadCal();
 let showChi=localStorage.getItem("riize_chi")!=="0",showRom=localStorage.getItem("riize_rom")!=="0";
 let vocab=[];try{vocab=JSON.parse(localStorage.getItem("riize_vocab")||"[]")}catch(e){vocab=[]}if(!Array.isArray(vocab))vocab=[];vocab=vocab.filter(x=>x&&typeof x==="object")
 let grammarBook=[];try{grammarBook=JSON.parse(localStorage.getItem("riize_grammar_book")||"[]")}catch(e){grammarBook=[]}if(!Array.isArray(grammarBook))grammarBook=[];grammarBook=grammarBook.filter(x=>x&&typeof x==="object"&&x.title);grammarBook.forEach(x=>{if(!Array.isArray(x.sources))x.sources=[]})
 let gFlashIdx=-1,gFlashFlip=false;
+/* mobile-home-first: 首页先渲染，后面任何顶层报错都挡不住物料列表 */
+try{renderHome()}catch(e){try{console.warn("early home render skipped",e)}catch(_){}}
 function gSourceOf(lineIdx){const l=LINES[lineIdx];return{videoId:curVideo.youtubeId,videoTitle:curVideo.title,category:curVideo.category,lineIndex:lineIdx,startSec:l.startSec,korean:l.korean,romanization:l.romanization,chinese:l.chinese}}
 function gCollected(title,lineIdx){const e=grammarBook.find(x=>x.title===title);return!!(e&&(e.sources||[]).some(src=>src.videoId===curVideo.youtubeId&&src.lineIndex===lineIdx))}
 function saveGrammar(){localStorage.setItem("riize_grammar_book",JSON.stringify(grammarBook));
@@ -1186,7 +1188,7 @@ async function syncToAnki(kind,msgIds,btn){
   if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.old||"Anki"}
  }
 }
-function tsvCell(x){return String(x??"").replace(/\t/g," ").replace(/\r?\n/g,"<br>")}
+function tsvCell(x){return String(x==null?"":x).replace(/\t/g," ").replace(/\r?\n/g,"<br>")}
 function exportAnkiTSV(kind,msgIds){
  const rows=[];
  if(kind==="vocab"||kind==="all")vocab.forEach(v=>rows.push([vocabFront(v),vocabBack(v),"RIIZE 生词"]));
@@ -1220,7 +1222,7 @@ function bindAnki(){
  ankiRefreshLast();
 }
 
-[buildList,applyCal,applyToggles,saveVocab,saveGrammar,()=>setRate(1),renderHome,bindAnki].forEach(fn=>{try{fn()}catch(e){console.warn("init step skipped",e)}});
+[renderHome,buildList,applyCal,applyToggles,saveVocab,saveGrammar,()=>setRate(1),bindAnki].forEach(fn=>{try{fn()}catch(e){console.warn("init step skipped",e)}});
 try{renderHome()}catch(e){}
 window.addEventListener("riize-cloud-merged",()=>{try{
  vocab=JSON.parse(localStorage.getItem("riize_vocab")||"[]");if(!Array.isArray(vocab))vocab=[];vocab=vocab.filter(x=>x&&typeof x==="object");
@@ -1233,13 +1235,14 @@ $("backHome").onclick=goHome;
 $("vocabBackHome").onclick=goHome;
 $("grammarBackHome").onclick=goHome;
 $("vFlashBtn").onclick=()=>{const a=$("vFlashArea");a.classList.toggle("hidden");vFlashFlip=false;if(!a.classList.contains("hidden")){vFlashIdx=vocab.length?Math.floor(Math.random()*vocab.length):-1;renderVFlash()}};
-routeFromHash();
+try{routeFromHash()}catch(e){try{renderHome()}catch(_){}}
 </script>
 
 <script>
 /* supabase-cloud-sync: 账号云同步（生词/语法/进度/设置），未登录时不打扰 */
 (function(){
 "use strict";
+try{
 var SB_URL="https://bidfhpsgsciaglcutsqv.supabase.co";
 var SB_KEY="sb_publishable_00pYrlZqgfPY5Aw7kChSSg_oB2PPf7Z";
 var SES_KEY="riize_cloud_session", META_KEY="riize_cloud_meta";
@@ -1478,6 +1481,51 @@ menu.querySelector("#cloudSyncNow").onclick=function(){setMsg("同步中…");sy
 /* 打开页面：已登录则先拉云端合并再上传 */
 refreshUI();
 if(getSession())syncNow(false);
+}catch(e){try{console.warn("cloud sync skipped",e)}catch(_){}}
+})();
+</script>
+<script>
+/* mobile-home-fallback: 主脚本万一没跑起来（老浏览器兼容等），ES5 兜底渲染首页 */
+(function(){
+function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var VIDS=[
+ {id:"R0UioI5eKyU",title:"\ub9c8\ud53c\uc544\uc640 \ud568\uaed8 \ud558\ub294 \ub5a1\uc2a4\uaf2c\ub86c\ub370\uc774\ud83c\udf77 | Thanksgiving Day",cat:"\u7269\u6599",date:"2026-12-28",dur:"21:19",n:294},
+ {id:"iCcKTwDXGcY",title:"SOHEE WEVERSE LIVE | \uc18c\ud76c \uc704\ubc84\uc2a4 \ub77c\uc774\ube0c",cat:"\u76f4\u64ad",date:"2026-12-09",dur:"1:14:15",n:429},
+ {id:"UJpXlGncx_A",title:"\uc5bc\ub9c8 \ub9cc\uc774\uc57c \uc774\ub807\uac8c \uba64\ubc84\ub4e4\uc774\ub791 \ub098\uac00\ub294 \uac70 | \ub77c\uc774\uc988\ub124 \uc5ec\ub984\ubc29\ud559 1\ud654",cat:"\u56e2\u7efc",date:"2026-06-02",dur:"43:57",n:606}
+];
+var CATS=["\u5168\u90e8","\u7269\u6599","\u56e2\u7efc","\u76f4\u64ad"],cur="\u5168\u90e8";
+function count(key){try{var a=JSON.parse(localStorage.getItem(key)||"[]");return a&&a.length?a.length:0}catch(e){return 0}}
+function render(){
+ var grid=document.getElementById("vgrid"),cats=document.getElementById("cats"),bento=document.getElementById("bento"),lib=document.getElementById("libCount");
+ if(!grid||!cats)return;
+ if(grid.children.length&&cats.children.length)return;
+ if(lib)lib.textContent="\u5171 3 \u96c6 \u00b7 1329 \u53e5";
+ var ch="",i;
+ for(i=0;i<CATS.length;i++)ch+='<button data-fcat="'+CATS[i]+'" class="'+(CATS[i]===cur?"on":"")+'">'+CATS[i]+"</button>";
+ cats.innerHTML=ch;
+ var btns=cats.getElementsByTagName("button");
+ for(i=0;i<btns.length;i++)(function(b){b.onclick=function(){cur=b.getAttribute("data-fcat");grid.innerHTML="";cats.innerHTML="";render()}})(btns[i]);
+ if(bento&&!bento.children.length){
+  bento.innerHTML='<button class="bcard b-continue" id="fbContinue"><div class="blabel">\u5f00\u59cb\u5b66\u4e60 \u00b7 START</div><div class="btitle">'+esc(VIDS[0].title)+'</div><div class="bsub">\u5171 294 \u53e5 \u00b7 \u9010\u53e5\u7f57\u9a6c\u97f3 + \u4e2d\u6587 + \u7cbe\u8bb2</div><span class="bcta">\u25b6 \u5f00\u59cb\u770b</span></button>'
+  +'<button class="bcard" id="fbVocab"><div class="blabel">\u751f\u8bcd\u672c \u00b7 VOCAB</div><div class="bnum">'+count("riize_vocab")+'<small> \u4e2a\u8bcd</small></div><div class="bsub">\u70b9\u5f00\u590d\u4e60\u6536\u85cf\u7684\u8bcd</div></button>'
+  +'<button class="bcard" id="fbGrammar"><div class="blabel">\u8bed\u6cd5\u672c \u00b7 GRAMMAR</div><div class="bnum">'+count("riize_grammar_book")+'<small> \u6761\u8bed\u6cd5</small></div><div class="bsub">\u70b9\u5f00\u770b\u8bed\u6cd5\u548c\u89c6\u9891\u4f8b\u53e5</div></button>'
+  +'<div class="bcard b-library"><div class="blabel">\u7269\u6599\u5e93 \u00b7 LIBRARY</div><div class="bnum">3<small> \u96c6 \u00b7 1329 \u53e5</small></div><div class="bsub">\u7269\u6599 / \u56e2\u7efc / \u76f4\u64ad\uff0c\u6162\u6162\u6512</div></div>';
+  var c1=document.getElementById("fbContinue");if(c1)c1.onclick=function(){location.hash="#play/"+VIDS[0].id};
+  var c2=document.getElementById("fbVocab");if(c2)c2.onclick=function(){location.hash="#vocab"};
+  var c3=document.getElementById("fbGrammar");if(c3)c3.onclick=function(){location.hash="#grammar"};
+ }
+ var html="";
+ for(i=0;i<VIDS.length;i++){var v=VIDS[i];if(cur!=="\u5168\u90e8"&&v.cat!==cur)continue;
+  html+='<button class="vcard" data-fopen="'+v.id+'"><div class="cover"><img src="https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg" alt=""><span class="cbadge">'+esc(v.cat)+'</span><span class="cdur">\u25b6 '+v.dur+'</span></div><div class="vin"><div class="vt">'+esc(v.title)+'</div><div class="vm"><span class="badge">'+esc(v.cat)+'</span><span>'+v.date+'</span><span>\u5171 '+v.n+' \u53e5</span><span>'+v.dur+'</span></div></div></button>';}
+ grid.innerHTML=html;
+ var cards=grid.getElementsByTagName("button");
+ for(i=0;i<cards.length;i++)(function(b){b.onclick=function(){location.hash="#play/"+b.getAttribute("data-fopen")}})(cards[i]);
+ var empty=document.getElementById("homeEmpty");if(empty)empty.className="empty hidden";
+}
+function check(){try{render()}catch(e){}}
+if(document.readyState==="complete")setTimeout(check,600);
+else window.addEventListener("load",function(){setTimeout(check,600)});
+setTimeout(check,2500);
 })();
 </script>
 </body>
