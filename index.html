@@ -460,6 +460,26 @@ button:hover .ic{transform:translateY(-1px)}
 /* video-bigger-v14: only the video grows — page width & subtitle type unchanged */
 @media(min-width:920px){main{grid-template-columns:minmax(0,2.15fr) minmax(320px,.85fr)}}
 @media(max-width:919px){.player-wrap{width:calc(100% + 16px);margin-left:-8px}}
+
+/* supabase-cloud-sync */
+.cloud-mini{position:absolute;top:10px;right:146px;z-index:61}
+.cloud-icon-btn{display:inline-flex;align-items:center;gap:4px;height:26px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.65);color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.02em;box-shadow:none;opacity:.82;cursor:pointer}
+.cloud-icon-btn:hover{opacity:1;color:var(--blue2);background:rgba(255,255,255,.68)}
+.cloud-icon-btn .ic{width:13px;height:13px;margin:0}
+.cloud-dot{width:6px;height:6px;border-radius:50%;background:#c9d4e2;display:inline-block}
+.cloud-dot.on{background:#7fb069}
+.cloud-menu{position:absolute;top:32px;right:0;width:248px;padding:12px;border-radius:16px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.8);box-shadow:0 14px 34px rgba(95,127,166,.20);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.cloud-menu.hidden{display:none}
+.cloud-title{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--blue2);margin:1px 2px 2px}
+.cloud-sub{font-size:11px;color:var(--mut);line-height:1.55;margin:0 2px 8px}
+.cloud-menu input{width:100%;box-sizing:border-box;margin:0 0 7px;padding:7px 9px;border:1px solid rgba(125,159,196,.35);border-radius:9px;background:rgba(255,255,255,.75);font-size:12.5px;color:var(--ink);outline:none}
+.cloud-menu input:focus{border-color:var(--blue2)}
+.cloud-row{display:flex;gap:7px}
+.cloud-btn{flex:1;padding:7px 8px;border:0;border-radius:9px;background:rgba(205,220,236,.55);font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.cloud-btn.primary{background:#2f3b4c;color:#fff}
+.cloud-btn:disabled{opacity:.55;cursor:wait}
+.cloud-msg{font-size:11px;color:var(--mut);line-height:1.55;margin:8px 2px 0;white-space:pre-wrap;word-break:break-word}
+@media(max-width:640px){.cloud-mini{right:124px;top:8px}.cloud-menu{width:228px}}
 </style>
 
 </head>
@@ -1187,6 +1207,252 @@ $("vocabBackHome").onclick=goHome;
 $("grammarBackHome").onclick=goHome;
 $("vFlashBtn").onclick=()=>{const a=$("vFlashArea");a.classList.toggle("hidden");vFlashFlip=false;if(!a.classList.contains("hidden")){vFlashIdx=vocab.length?Math.floor(Math.random()*vocab.length):-1;renderVFlash()}};
 routeFromHash();
+</script>
+
+<script>
+/* supabase-cloud-sync: 账号云同步（生词/语法/进度/设置），未登录时不打扰 */
+(function(){
+"use strict";
+var SB_URL="https://bidfhpsgsciaglcutsqv.supabase.co";
+var SB_KEY="sb_publishable_00pYrlZqgfPY5Aw7kChSSg_oB2PPf7Z";
+var SES_KEY="riize_cloud_session", META_KEY="riize_cloud_meta";
+var SYNC_KEYS=["riize_vocab","riize_grammar_book","riize_last","riize_reports","riize_chi","riize_rom","riize_fs_pos","riize_fs_scale","riize_anki_sync","riize_pos","riize_cal"];
+function isSyncKey(k){return SYNC_KEYS.indexOf(k)>=0||k.indexOf("riize_pos_")===0||k.indexOf("riize_cal_")===0}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSetRaw(k,v){try{origSet.call(localStorage,k,v)}catch(e){}}
+function parseJSON(t,d){try{var v=JSON.parse(t);return v==null?d:v}catch(e){return d}}
+function getMeta(){return parseJSON(lsGet(META_KEY)||"{}",{})}
+function setMeta(m){lsSetRaw(META_KEY,JSON.stringify(m))}
+function getSession(){return parseJSON(lsGet(SES_KEY)||"null",null)}
+function setSession(s){if(s)lsSetRaw(SES_KEY,JSON.stringify(s));else try{localStorage.removeItem(SES_KEY)}catch(e){}}
+
+/* ---- UI ---- */
+var host=document.querySelector(".anki-mini");
+if(!host)return;
+var wrap=document.createElement("div");wrap.className="cloud-mini";
+wrap.innerHTML='<button id="cloudMiniBtn" class="cloud-icon-btn" type="button" aria-label="账号云同步" aria-haspopup="true" aria-expanded="false" title="账号云同步">'
++'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .42-8.98 6 6 0 0 0-11.7 1.62A4 4 0 0 0 7 19z"/></svg>'
++'同步<span class="cloud-dot" id="cloudDot"></span></button>'
++'<div id="cloudMenu" class="cloud-menu hidden" role="menu">'
++'<div class="cloud-title">账号云同步</div>'
++'<div class="cloud-sub" id="cloudStatus">未登录。登录后生词本、语法本、进度和设置会在电脑和手机之间自动同步。</div>'
++'<div id="cloudForm"><input id="cloudEmail" type="email" placeholder="邮箱" autocomplete="email">'
++'<input id="cloudPass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password">'
++'<div class="cloud-row"><button class="cloud-btn primary" id="cloudLogin" type="button">登录</button>'
++'<button class="cloud-btn" id="cloudSignup" type="button">注册</button></div>'
++'<div class="cloud-sub" style="margin-top:7px">第一次用先点注册；如果收到确认邮件，点邮件里的链接确认后再回来登录。电脑和手机用同一个邮箱账号。</div></div>'
++'<div id="cloudLogged" class="hidden"><div class="cloud-row"><button class="cloud-btn primary" id="cloudSyncNow" type="button">立即同步</button>'
++'<button class="cloud-btn" id="cloudLogout" type="button">退出登录</button></div></div>'
++'<div class="cloud-msg" id="cloudMsg"></div></div>';
+host.parentElement.appendChild(wrap);
+var btn=wrap.querySelector("#cloudMiniBtn"),menu=wrap.querySelector("#cloudMenu"),
+    statusEl=wrap.querySelector("#cloudStatus"),msgEl=wrap.querySelector("#cloudMsg"),
+    formEl=wrap.querySelector("#cloudForm"),loggedEl=wrap.querySelector("#cloudLogged"),
+    dotEl=wrap.querySelector("#cloudDot");
+function fmtTime(t){if(!t)return"";var d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function refreshUI(){
+  var s=getSession(),m=getMeta();
+  if(s&&s.user){dotEl.classList.add("on");formEl.classList.add("hidden");loggedEl.classList.remove("hidden");
+    statusEl.textContent="已登录："+(s.user.email||"")+(m.lastSync?"\n上次同步："+fmtTime(m.lastSync):"\n尚未同步");}
+  else{dotEl.classList.remove("on");formEl.classList.remove("hidden");loggedEl.classList.add("hidden");
+    statusEl.textContent="未登录。登录后生词本、语法本、进度和设置会在电脑和手机之间自动同步。";}
+}
+function setMsg(t){msgEl.textContent=t||""}
+btn.onclick=function(e){e.stopPropagation();var open=menu.classList.toggle("hidden");btn.setAttribute("aria-expanded",String(!open));refreshUI()};
+menu.onclick=function(e){e.stopPropagation()};
+document.addEventListener("click",function(){menu.classList.add("hidden");btn.setAttribute("aria-expanded","false")});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){menu.classList.add("hidden");btn.setAttribute("aria-expanded","false")}});
+
+/* ---- Supabase REST ---- */
+function sbFetch(path,opts){
+  opts=opts||{};opts.headers=Object.assign({"apikey":SB_KEY,"Content-Type":"application/json"},opts.headers||{});
+  return fetch(SB_URL+path,opts).then(function(r){
+    return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
+      if(!r.ok){var err=new Error((j&&(j.message||j.msg||j.error_description||j.error))||("HTTP "+r.status));err.status=r.status;err.body=j;throw err}
+      return j})});
+}
+function authHeaders(s){return {"Authorization":"Bearer "+s.access_token}}
+function saveAuth(j){
+  if(!j||!j.access_token)return null;
+  var s={access_token:j.access_token,refresh_token:j.refresh_token,
+    expires_at:Date.now()+((j.expires_in||3600)*1000),
+    user:j.user?{id:j.user.id,email:j.user.email}:null};
+  setSession(s);return s;
+}
+function ensureSession(){
+  var s=getSession();
+  if(!s||!s.access_token)return Promise.resolve(null);
+  if(s.expires_at&&Date.now()<s.expires_at-60000)return Promise.resolve(s);
+  if(!s.refresh_token){setSession(null);return Promise.resolve(null)}
+  return sbFetch("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:s.refresh_token})})
+    .then(saveAuth).catch(function(){setSession(null);refreshUI();return null});
+}
+
+/* ---- 数据打包与合并 ---- */
+function collectLocal(){
+  var keys={},m=getMeta();
+  for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+    if(k&&isSyncKey(k))keys[k]=lsGet(k)}
+  return {v:1,updatedAt:new Date().toISOString(),keys:keys,keyTs:m.keyTs||{}};
+}
+function vocabId(w){return [w&&w.word||"",w&&w.romanization||"",w&&w.meaning||""].join("|")}
+function mergeVocab(localRaw,cloudRaw){
+  var a=parseJSON(localRaw||"[]",[]),b=parseJSON(cloudRaw||"[]",[]);
+  if(!Array.isArray(a))a=[];if(!Array.isArray(b))b=[];
+  var seen={},out=[];
+  a.concat(b).forEach(function(w){var id=vocabId(w);if(!seen[id]){seen[id]=1;out.push(w)}});
+  return JSON.stringify(out);
+}
+function mergeGrammar(localRaw,cloudRaw){
+  var a=parseJSON(localRaw||"[]",[]),b=parseJSON(cloudRaw||"[]",[]);
+  if(!Array.isArray(a))a=[];if(!Array.isArray(b))b=[];
+  var byTitle={},out=[];
+  a.concat(b).forEach(function(e){
+    if(!e||!e.title)return;
+    var cur=byTitle[e.title];
+    if(!cur){cur=JSON.parse(JSON.stringify(e));cur.sources=cur.sources||[];byTitle[e.title]=cur;out.push(cur)}
+    (e.sources||[]).forEach(function(src){
+      var id=[src.videoId||"",src.lineIndex,src.startSec].join("|");
+      if(!cur.sources.some(function(x){return [x.videoId||"",x.lineIndex,x.startSec].join("|")===id}))cur.sources.push(src);
+    });
+  });
+  return JSON.stringify(out);
+}
+function mergeReports(localRaw,cloudRaw){
+  var a=parseJSON(localRaw||"{}",{}),b=parseJSON(cloudRaw||"{}",{});
+  return JSON.stringify(Object.assign({},b,a));
+}
+function applyMerge(cloud){
+  if(!cloud||!cloud.keys)return false;
+  var m=getMeta(),localTs=m.keyTs||{},cloudTs=cloud.keyTs||{},changed=false;
+  Object.keys(cloud.keys).forEach(function(k){
+    if(!isSyncKey(k))return;
+    var local=lsGet(k),remote=cloud.keys[k],merged;
+    if(k==="riize_vocab")merged=mergeVocab(local,remote);
+    else if(k==="riize_grammar_book")merged=mergeGrammar(local,remote);
+    else if(k==="riize_reports")merged=mergeReports(local,remote);
+    else{
+      var lt=localTs[k]||0,ct=cloudTs[k]||0;
+      merged=(local==null||ct>lt)?remote:local;
+    }
+    if(merged!==local){lsSetRaw(k,merged);changed=true}
+    var ts=Math.max(localTs[k]||0,cloudTs[k]||0);
+    if(ts){m.keyTs=m.keyTs||{};m.keyTs[k]=ts}
+  });
+  setMeta(m);
+  return changed;
+}
+
+/* ---- 同步主流程 ---- */
+var syncing=false,uploadTimer=null;
+function pullAndMerge(s){
+  return sbFetch("/rest/v1/sync_data?user_id=eq."+encodeURIComponent(s.user.id)+"&select=data,updated_at",
+    {headers:authHeaders(s)}).then(function(rows){
+      if(rows&&rows.length&&rows[0].data)return applyMerge(rows[0].data);
+      return false;
+    });
+}
+function upload(s,keepalive){
+  var payload=collectLocal();
+  return sbFetch("/rest/v1/sync_data?on_conflict=user_id",{
+    method:"POST",keepalive:!!keepalive,
+    headers:Object.assign(authHeaders(s),{"Prefer":"resolution=merge-duplicates,return=minimal"}),
+    body:JSON.stringify({user_id:s.user.id,data:payload,updated_at:new Date().toISOString()})
+  }).then(function(){
+    var m=getMeta();m.lastSync=Date.now();setMeta(m);refreshUI();
+  });
+}
+function friendlyErr(e){
+  var t=String(e&&e.message||e||"");
+  if(/permission denied|42501/i.test(t))
+    return "云端表还没有给登录用户授权。请在 Supabase 的 SQL Editor 运行这一句后重试：\ngrant select, insert, update, delete on public.sync_data to authenticated;";
+  if(/invalid login credentials/i.test(t))return "邮箱或密码不对，或者还没注册。第一次用请先点注册。";
+  if(/email not confirmed/i.test(t))return "邮箱还没确认：去邮箱点确认邮件里的链接，再回来登录。";
+  if(/already registered|already exists/i.test(t))return "这个邮箱已经注册过了，直接点登录。";
+  if(/password/i.test(t)&&/6|short|least/i.test(t))return "密码太短，至少 6 位。";
+  return "同步失败："+t;
+}
+function syncNow(showMsg){
+  if(syncing)return Promise.resolve();
+  syncing=true;
+  return ensureSession().then(function(s){
+    if(!s){syncing=false;refreshUI();return}
+    return pullAndMerge(s).then(function(changed){
+      return upload(s).then(function(){
+        syncing=false;refreshUI();
+        if(showMsg)setMsg("同步完成 ✓ "+fmtTime(Date.now()));
+        if(changed){
+          var guard=sessionStorage.getItem("riize_cloud_reloaded");
+          if(!guard||Date.now()-Number(guard)>15000){
+            sessionStorage.setItem("riize_cloud_reloaded",String(Date.now()));
+            location.reload();
+          }
+        }
+      });
+    });
+  }).catch(function(e){syncing=false;if(showMsg)setMsg(friendlyErr(e));refreshUI()});
+}
+function scheduleUpload(){
+  if(!getSession())return;
+  clearTimeout(uploadTimer);
+  uploadTimer=setTimeout(function(){
+    ensureSession().then(function(s){if(s)return upload(s)}).catch(function(){});
+  },2500);
+}
+
+/* 本地变更自动上传 */
+var origSet=localStorage.setItem;
+localStorage.setItem=function(k,v){
+  origSet.call(localStorage,k,v);
+  if(isSyncKey(k)&&getSession()){
+    var m=getMeta();m.keyTs=m.keyTs||{};m.keyTs[k]=Date.now();setMeta(m);
+    scheduleUpload();
+  }
+};
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"&&getSession()){
+    ensureSession().then(function(s){if(s)return upload(s,true)}).catch(function(){});
+  }
+});
+
+/* ---- 登录/注册/退出 ---- */
+function busy(on){
+  ["cloudLogin","cloudSignup","cloudSyncNow","cloudLogout"].forEach(function(id){
+    var el=wrap.querySelector("#"+id);if(el)el.disabled=on});
+}
+wrap.querySelector("#cloudLogin").onclick=function(){
+  var email=wrap.querySelector("#cloudEmail").value.trim(),pass=wrap.querySelector("#cloudPass").value;
+  if(!email||!pass){setMsg("先填邮箱和密码。");return}
+  busy(true);setMsg("登录中…");
+  sbFetch("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:email,password:pass})})
+    .then(function(j){saveAuth(j);busy(false);refreshUI();setMsg("登录成功，正在同步…");return syncNow(true)})
+    .catch(function(e){busy(false);setMsg(friendlyErr(e))});
+};
+wrap.querySelector("#cloudSignup").onclick=function(){
+  var email=wrap.querySelector("#cloudEmail").value.trim(),pass=wrap.querySelector("#cloudPass").value;
+  if(!email||!pass){setMsg("先填邮箱和密码。");return}
+  if(pass.length<6){setMsg("密码至少 6 位。");return}
+  busy(true);setMsg("注册中…");
+  sbFetch("/auth/v1/signup",{method:"POST",body:JSON.stringify({email:email,password:pass})})
+    .then(function(j){
+      busy(false);
+      if(j&&j.access_token){saveAuth(j);refreshUI();setMsg("注册并登录成功，正在同步…");return syncNow(true)}
+      setMsg("注册成功 ✓ 如果收到确认邮件，点邮件里的链接确认后，再回来点登录；没收到邮件就直接点登录试试。");
+    })
+    .catch(function(e){busy(false);setMsg(friendlyErr(e))});
+};
+wrap.querySelector("#cloudLogout").onclick=function(){
+  var s=getSession();busy(true);
+  var done=function(){setSession(null);busy(false);refreshUI();setMsg("已退出登录，本机数据保留，照常本地使用。")};
+  if(s&&s.access_token)sbFetch("/auth/v1/logout",{method:"POST",headers:authHeaders(s)}).then(done).catch(done);
+  else done();
+};
+wrap.querySelector("#cloudSyncNow").onclick=function(){setMsg("同步中…");syncNow(true)};
+
+/* 打开页面：已登录则先拉云端合并再上传 */
+refreshUI();
+if(getSession())syncNow(false);
+})();
 </script>
 </body>
 </html>
