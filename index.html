@@ -545,7 +545,7 @@ a.vcard .cover{display:block;position:relative}
 @media(prefers-reduced-motion:reduce){.vr-card{transition:none}.vr-bar i{transition:none}}
 </style>
 
-<style>/* password-gate-v23 + fish-tts-v24 */
+<style>/* password-gate-v23 + fish-tts-v24 + fish-cache-v25 */
 .vr-speak.loading,.vocab-speak.loading{opacity:.65;pointer-events:none;animation:fishPulse 1s ease-in-out infinite}
 @keyframes fishPulse{0%,100%{transform:scale(1)}50%{transform:scale(.92)}}
 .vocab-speak{padding:2px 9px;font-size:13px}
@@ -678,6 +678,7 @@ document.getElementById("pwForm").onsubmit=function(ev){
 <div style="color:var(--mut);font-size:12.5px;line-height:1.6">收藏的生词都在这个独立页面里复习，不混进播放页。</div>
 <div class="book-actions" style="margin-top:10px"><button id="vFlashBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 6V5a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-1"/></svg>复习生词</button><button class="anki-small-btn" id="ankiSyncVocab" title="同步生词到 Anki"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Anki</button><button class="anki-small-btn" id="ankiExportVocab" title="导出 TSV">TSV</button></div>
 <div class="anki-msg" id="ankiMsgVocab"></div>
+<div id="fishCacheInfo" style="color:var(--mut);font-size:12px;margin-top:6px"></div>
 <div id="vFlashArea" class="hidden"></div>
 <div id="vocabList"></div>
 </div>
@@ -1040,6 +1041,149 @@ var FISH_REF="bb68283a3c4b4510860e912eaa18ea55";
 var FISH_KEY="sb_publishable_00pYrlZqgfPY5Aw7kChSSg_oB2PPf7Z";
 var FISH_TIMEOUT_MS=120000;
 var fishCache={},fishAudio=null,fishSeq=0,fishBtn=null;
+/* fish-cache-v25: Fish 读音持久缓存。生成过的词存本机 IndexedDB（旧浏览器回退 localStorage base64），
+   跨刷新/重开保留，命中直接播放不调接口省额度；上限 200 条 / 约 30MB，超了按最近最少使用淘汰。 */
+var FISH_CACHE_MAX=200,FISH_CACHE_MAX_BYTES=30*1024*1024,FISH_LS_PREFIX="riize_fish_audio_",FISH_LS_INDEX="riize_fish_audio_index";
+var fishDbPromise=null;
+function fishKey(word){return FISH_REF+"|"+word}
+function fishDbOpen(){
+ if(fishDbPromise)return fishDbPromise;
+ fishDbPromise=new Promise(function(resolve,reject){
+  try{
+   if(!window.indexedDB){reject(new Error("no indexedDB"));return}
+   var req=indexedDB.open("riize-fish-cache",1);
+   req.onupgradeneeded=function(){try{req.result.createObjectStore("audio",{keyPath:"key"})}catch(e){}};
+   req.onsuccess=function(){resolve(req.result)};
+   req.onerror=function(){reject(req.error||new Error("idb open failed"))};
+   req.onblocked=function(){reject(new Error("idb blocked"))};
+  }catch(e){reject(e)}
+ });
+ fishDbPromise.catch(function(){fishDbPromise=null});
+ return fishDbPromise;
+}
+function fishIdb(mode,fn){
+ return fishDbOpen().then(function(db){
+  return new Promise(function(resolve,reject){
+   try{
+    var tx=db.transaction("audio",mode),store=tx.objectStore("audio"),out;
+    fn(store,function(v){out=v});
+    tx.oncomplete=function(){resolve(out)};
+    tx.onerror=function(){reject(tx.error||new Error("idb tx failed"))};
+    tx.onabort=function(){reject(tx.error||new Error("idb tx aborted"))};
+   }catch(e){reject(e)}
+  });
+ });
+}
+function fishLsIndex(){try{return JSON.parse(localStorage.getItem(FISH_LS_INDEX)||"[]")}catch(e){return[]}}
+function fishLsSaveIndex(ix){try{localStorage.setItem(FISH_LS_INDEX,JSON.stringify(ix))}catch(e){}}
+function fishBlobToDataUrl(blob){
+ return new Promise(function(resolve,reject){
+  try{var fr=new FileReader();fr.onload=function(){resolve(fr.result)};fr.onerror=function(){reject(fr.error)};fr.readAsDataURL(blob)}catch(e){reject(e)}
+ });
+}
+function fishDataUrlToBlob(d){
+ var parts=String(d).split(","),mime=(parts[0].match(/:(.*?);/)||[])[1]||"audio/mpeg",bin=atob(parts[1]||""),arr=new Uint8Array(bin.length);
+ for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+ return new Blob([arr],{type:mime});
+}
+function fishStoreGet(word){
+ var key=fishKey(word);
+ return fishIdb("readwrite",function(store,done){
+  var g=store.get(key);
+  g.onsuccess=function(){
+   var rec=g.result;
+   if(rec&&rec.blob){rec.used=Date.now();try{store.put(rec)}catch(e){}done(rec.blob)}
+   else done(null);
+  };
+  g.onerror=function(){done(null)};
+ }).catch(function(){
+  /* IndexedDB 不可用：localStorage base64 回退 */
+  try{
+   var raw=localStorage.getItem(FISH_LS_PREFIX+encodeURIComponent(key));
+   if(!raw)return null;
+   var rec=JSON.parse(raw);
+   var ix=fishLsIndex();
+   for(var i=0;i<ix.length;i++)if(ix[i].key===key){ix[i].used=Date.now();break}
+   fishLsSaveIndex(ix);
+   return fishDataUrlToBlob(rec.data);
+  }catch(e){return null}
+ });
+}
+function fishStorePut(word,blob){
+ var key=fishKey(word),now=Date.now();
+ return fishIdb("readwrite",function(store,done){
+  store.put({key:key,word:word,ref:FISH_REF,blob:blob,size:blob.size||0,at:now,used:now});
+  done(true);
+ }).then(function(){return fishStorePrune()}).catch(function(){
+  return fishBlobToDataUrl(blob).then(function(data){
+   try{
+    localStorage.setItem(FISH_LS_PREFIX+encodeURIComponent(key),JSON.stringify({at:now,data:data}));
+    var ix=fishLsIndex().filter(function(x){return x.key!==key});
+    ix.push({key:key,used:now,size:data.length});
+    /* localStorage 容量小：最多 40 条 / 约 3.5MB 字符，LRU 淘汰 */
+    ix.sort(function(a,b){return a.used-b.used});
+    var total=0;ix.forEach(function(x){total+=x.size||0});
+    while(ix.length>40||total>3500000){
+     var old=ix.shift();if(!old)break;total-=old.size||0;
+     try{localStorage.removeItem(FISH_LS_PREFIX+encodeURIComponent(old.key))}catch(e){}
+    }
+    fishLsSaveIndex(ix);
+   }catch(e){console.warn("[fish-cache] localStorage put failed",e&&e.message)}
+  }).catch(function(){});
+ }).then(function(){fishCacheInfoUpdate()});
+}
+function fishStorePrune(){
+ return fishIdb("readwrite",function(store,done){
+  var metas=[],cur=store.openCursor();
+  cur.onsuccess=function(){
+   var c=cur.result;
+   if(c){metas.push({key:c.value.key,used:c.value.used||c.value.at||0,size:c.value.size||0});c.continue();return}
+   metas.sort(function(a,b){return a.used-b.used});
+   var total=0;metas.forEach(function(m){total+=m.size});
+   while(metas.length>FISH_CACHE_MAX||total>FISH_CACHE_MAX_BYTES){
+    var old=metas.shift();if(!old)break;total-=old.size;
+    try{store.delete(old.key)}catch(e){}
+   }
+   done(true);
+  };
+  cur.onerror=function(){done(false)};
+ }).catch(function(){});
+}
+function fishStoreStats(){
+ return fishIdb("readonly",function(store,done){
+  var n=0,total=0,cur=store.openCursor();
+  cur.onsuccess=function(){
+   var c=cur.result;
+   if(c){n++;total+=c.value.size||0;c.continue();return}
+   done({n:n,bytes:total});
+  };
+  cur.onerror=function(){done({n:0,bytes:0})};
+ }).catch(function(){
+  var ix=fishLsIndex(),total=0;ix.forEach(function(x){total+=x.size||0});
+  return {n:ix.length,bytes:Math.round(total*0.75)};
+ });
+}
+function fishStoreClear(){
+ fishCache={};
+ return fishIdb("readwrite",function(store,done){store.clear();done(true)}).catch(function(){}).then(function(){
+  try{
+   fishLsIndex().forEach(function(x){try{localStorage.removeItem(FISH_LS_PREFIX+encodeURIComponent(x.key))}catch(e){}});
+   localStorage.removeItem(FISH_LS_INDEX);
+  }catch(e){}
+  fishCacheInfoUpdate();
+ });
+}
+function fishCacheInfoUpdate(){
+ var el=document.getElementById("fishCacheInfo");if(!el)return;
+ fishStoreStats().then(function(st){
+  var mb=(st.bytes/1048576).toFixed(st.bytes>=1048576?1:2);
+  el.innerHTML="读音缓存：已缓存 "+st.n+" 个词 · 约 "+mb+" MB（生成过的词再点不花额度）"
+   +(st.n?' <button id="fishCacheClear" type="button" style="padding:2px 10px;font-size:12px;margin-left:6px">清除缓存</button>':"");
+  var b=document.getElementById("fishCacheClear");
+  if(b)b.onclick=function(){fishStoreClear().then(function(){try{status("读音缓存已清除")}catch(e){}})};
+ }).catch(function(){});
+}
+
 function fishSetBtn(btn,loading){
  try{
   if(fishBtn&&fishBtn!==btn){fishBtn.classList.remove("loading");fishBtn.textContent="🔊";fishBtn.removeAttribute("aria-busy")}
@@ -1089,6 +1233,15 @@ function vSpeak(word,btn){
  if(fishCache[word]){playUrl(fishCache[word]);return}
  if(!window.fetch||!window.URL||!URL.createObjectURL){vSpeakBrowser(word);return}
  fishSetBtn(btn,true);
+ fishStoreGet(word).then(function(blob){
+  if(seq!==fishSeq)return;
+  if(blob&&blob.size>=200){
+   var url=URL.createObjectURL(blob);fishCache[word]=url;playUrl(url);return;
+  }
+  fishGenerate();
+ }).catch(function(){if(seq===fishSeq)fishGenerate()});
+ function fishGenerate(){
+ if(seq!==fishSeq)return;
  status("正在生成读音，Fish 免费档可能要等一分钟左右…");
  var done=false;
  var timer=setTimeout(function(){
@@ -1105,7 +1258,7 @@ function vSpeak(word,btn){
  })
  .then(function(b){
    if(!b||b.size<200)throw new Error("empty audio "+(b?b.size:0));
-   var url=URL.createObjectURL(b);fishCache[word]=url;
+   var url=URL.createObjectURL(b);fishCache[word]=url;fishStorePut(word,b);
    if(done){if(seq===fishSeq)status("读音生成好了，再点一次 🔊 就是 Fish 声音");return} /* 已超时回退过，但缓存保留 */
    done=true;clearTimeout(timer);
    if(seq===fishSeq)playUrl(url);else fishSetBtn(btn,false);
@@ -1115,6 +1268,7 @@ function vSpeak(word,btn){
    if(done)return;done=true;clearTimeout(timer);
    if(seq===fishSeq){fishSetBtn(btn,false);vSpeakBrowser(word)}
  });
+ }
 }
 function vMark(known){
  if(vPos>=vDeck.length)return;
@@ -1179,6 +1333,7 @@ document.addEventListener("keydown",e=>{
  else if(e.key===" "){e.preventDefault();vFlashFlip=!vFlashFlip;const c=$("vrCard");if(c)c.classList.toggle("flipped",vFlashFlip)}
 });
 function renderVocab(){
+ try{fishCacheInfoUpdate()}catch(e){}
  if($("vocabPageCount"))$("vocabPageCount").textContent=vocab.length?"共 "+vocab.length+" 个词":"";
  $("vocabList").innerHTML=vocab.length?vocab.map((v,i)=>`<div class="vocab-item"><b>${esc(v.word)}</b><span style="color:#7d9fc4;font-size:12px">${esc(v.romanization)}</span><span>${esc(v.meaning)}</span><span style="color:var(--mut);font-size:12px">${esc(v.pos)}</span><button class="vocab-speak" data-speak="${i}" type="button" aria-label="播放读音" style="margin-left:auto">🔊</button><button data-del="${i}" style="padding:2px 9px">删除</button></div>`).join(""):'<div style="color:var(--mut)">还没有生词。点开任意一句，点单词右边的 ☆ 收藏。</div>';
  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{vocab.splice(+b.dataset.del,1);saveVocab()});
