@@ -189,6 +189,31 @@ h1::before{font-size:9.5px;letter-spacing:.2em;color:#7c9abd;margin-bottom:4px}
 #fsOverlay.min .fs-body{display:none}
 #fsOverlay.min .fs-card{max-width:max-content;margin-left:auto;margin-right:0;padding:6px 10px}
 @media(max-width:640px){#fsOverlay{left:8px;right:8px;bottom:8px}.fs-card{padding:8px 11px 9px;border-radius:15px}.fs-chi{font-size:13px}}
+/* grammar-book */
+.grammar-head{display:flex;align-items:center;gap:8px}
+.gstar{margin-left:auto;padding:2px 10px;color:#c9a227;white-space:nowrap;font-size:12px}
+.gstar.on{background:rgba(221,232,242,.9);color:var(--blue2);font-weight:700}
+.g-item{padding:11px 0;border-bottom:1px solid rgba(125,159,196,.18)}
+.g-item:last-child{border-bottom:0}
+.g-title{font-size:15.5px;font-weight:800;color:var(--blue2)}
+.g-expl{font-size:13.5px;line-height:1.6;margin-top:3px}
+.g-bookex{color:#475569;font-size:13px;margin-top:5px;background:rgba(238,244,250,.7);border-radius:10px;padding:7px 10px;line-height:1.55}
+.g-srclabel{font-size:10.5px;font-weight:700;letter-spacing:.18em;color:var(--blue2);margin:9px 0 5px}
+.g-src{display:block;width:100%;text-align:left;border-radius:12px;padding:8px 11px;margin-top:6px;line-height:1.5;background:rgba(255,255,255,.62)}
+.g-src .g-meta{font-size:11.5px;color:var(--mut);font-weight:700}
+.g-src .g-kor{font-size:14.5px;font-weight:700}
+.g-src .g-rom{font-size:11.5px;color:#7d9fc4}
+.g-src .g-chi{font-size:12.5px;color:#475569}
+.g-del{padding:2px 9px;font-size:12px}
+.g-flash{margin-top:12px;border-radius:18px;padding:20px 16px;text-align:center;background:linear-gradient(135deg,rgba(205,220,236,.65),rgba(255,255,255,.6));border:1px solid rgba(255,255,255,.75);box-shadow:var(--shadow);cursor:pointer;min-height:120px;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.g-flash .gf-title{font-size:22px;font-weight:800;color:var(--blue2)}
+.g-flash .gf-hint{font-size:12px;color:var(--mut);letter-spacing:.1em}
+.g-flash .gf-body{font-size:13.5px;line-height:1.65;text-align:left}
+.b-library{grid-column:span 1}.b-daily{grid-column:span 3}
+@media(max-width:719px){.b-library{grid-column:span 2}.b-daily{grid-column:span 2}}
+.fs-grammar{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.fs-gchip{display:inline-flex;gap:5px;align-items:baseline;background:rgba(221,232,242,.85);border:1px solid rgba(125,159,196,.5);border-radius:999px;padding:3px 10px;font-size:12.5px;color:#2f4359;cursor:pointer}
+.fs-gchip .star{color:#c9a227}
 </style>
 </head>
 <body>
@@ -218,6 +243,7 @@ h1::before{font-size:9.5px;letter-spacing:.2em;color:#7c9abd;margin-bottom:4px}
 <button id="tabSub" class="on">字幕</button>
 <button id="tabQuiz">填空</button>
 <button id="tabVocab">生词本 <span id="vocabCount"></span></button>
+<button id="tabGrammar">语法本 <span id="grammarCount"></span></button>
 <button id="tgChi" class="on">中文开</button>
 <button id="tgRom" class="on">罗马音开</button>
 <button id="fsBtn">⛶ 全屏生词</button>
@@ -237,6 +263,13 @@ h1::before{font-size:9.5px;letter-spacing:.2em;color:#7c9abd;margin-bottom:4px}
 </div>
 <div class="card panel hidden" id="vocabPanel" style="margin-top:12px">
 <h2>生词本</h2><div id="vocabList"></div>
+</div>
+<div class="card panel hidden" id="grammarPanel" style="margin-top:12px">
+<h2>语法本 <span id="grammarPanelCount" style="color:var(--mut);font-size:13px"></span></h2>
+<div style="color:var(--mut);font-size:12.5px;line-height:1.6">收藏的语法和视频里的例句都在这里，点例句跳回那一集那一句播放。</div>
+<button id="gFlashBtn" style="margin-top:10px">🃏 抽卡复习</button>
+<div id="gFlashArea" class="hidden"></div>
+<div id="grammarList" style="margin-top:6px"></div>
 </div>
 </section>
 <section id="list" aria-label="字幕列表"></section>
@@ -292,7 +325,12 @@ function renderBento(){
   <div class="bnum">${vocab.length}<small> 个词</small></div>
   <div class="bsub">${vocab.length?"点开复习收藏的词":"点开任意一句，点 ☆ 收藏"}</div>
  </button>
- <div class="bcard">
+ <button class="bcard" id="bGrammar">
+  <div class="blabel">语法本 · GRAMMAR</div>
+  <div class="bnum" id="bGrammarNum">${grammarBook.length}<small> 条语法</small></div>
+  <div class="bsub">${grammarBook.length?"点开看语法和视频例句":"点开任意一句，收藏语法/表达"}</div>
+ </button>
+ <div class="bcard b-library">
   <div class="blabel">物料库 · LIBRARY</div>
   <div class="bnum">${VIDEOS.length}<small> 集 · ${totalLines} 句</small></div>
   <div class="bsub">物料 / 团综 / 直播，慢慢攒</div>
@@ -307,6 +345,7 @@ function renderBento(){
  $("bContinue").onclick=()=>openVideo(cv,started?idx:undefined);
  $("bDaily").onclick=()=>openVideo(dp.v,di);
  $("bVocab").onclick=()=>{openVideo(cv);showTab("vocab")};
+ $("bGrammar").onclick=()=>{openVideo(cv);showTab("grammar")};
 }
 function renderHome(){
  renderBento();
@@ -357,6 +396,61 @@ const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%6
 let player=null,ready=false,playing=false,mode="single",loop=false,cur=-1,rate=1,cal=loadCal();
 let showChi=localStorage.getItem("riize_chi")!=="0",showRom=localStorage.getItem("riize_rom")!=="0";
 let vocab=[];try{vocab=JSON.parse(localStorage.getItem("riize_vocab")||"[]")}catch(e){vocab=[]}
+let grammarBook=[];try{grammarBook=JSON.parse(localStorage.getItem("riize_grammar_book")||"[]")}catch(e){grammarBook=[]}
+let gFlashIdx=-1,gFlashFlip=false;
+function gSourceOf(lineIdx){const l=LINES[lineIdx];return{videoId:curVideo.youtubeId,videoTitle:curVideo.title,category:curVideo.category,lineIndex:lineIdx,startSec:l.startSec,korean:l.korean,romanization:l.romanization,chinese:l.chinese}}
+function gCollected(title,lineIdx){const e=grammarBook.find(x=>x.title===title);return!!(e&&(e.sources||[]).some(src=>src.videoId===curVideo.youtubeId&&src.lineIndex===lineIdx))}
+function saveGrammar(){localStorage.setItem("riize_grammar_book",JSON.stringify(grammarBook));
+ const c=grammarBook.length?"("+grammarBook.length+")":"";if($("grammarCount"))$("grammarCount").textContent=c;
+ if($("bGrammarNum"))$("bGrammarNum").innerHTML=grammarBook.length+"<small> 条语法</small>";
+ renderGrammar();refreshGrammarStars()}
+function refreshGrammarStars(){
+ document.querySelectorAll("[data-gstar]").forEach(b=>{const[a,c]=b.dataset.gstar.split(":").map(Number);const g=(LINES[a].grammar||[])[c];if(!g)return;
+  const on=gCollected(g.title,a);b.textContent=on?"★ 已收藏":"☆ 收藏语法";b.classList.toggle("on",on)});
+ document.querySelectorAll("[data-fsgrammar]").forEach(b=>{const[a,c]=b.dataset.fsgrammar.split(":").map(Number);const g=(LINES[a].grammar||[])[c];if(!g)return;
+  const st=b.querySelector(".star");if(st)st.textContent=gCollected(g.title,a)?"★":"☆"})}
+function toggleGrammar(lineIdx,gi){
+ const g=(LINES[lineIdx].grammar||[])[gi];if(!g)return;
+ const src=gSourceOf(lineIdx);
+ let e=grammarBook.find(x=>x.title===g.title);
+ if(e&&(e.sources||[]).some(x=>x.videoId===src.videoId&&x.lineIndex===src.lineIndex)){
+  e.sources=e.sources.filter(x=>!(x.videoId===src.videoId&&x.lineIndex===src.lineIndex));
+  if(!e.sources.length)grammarBook=grammarBook.filter(x=>x!==e);
+  saveGrammar();status("已取消收藏语法「"+g.title+"」");return}
+ if(!e){e={title:g.title,explanation:g.explanation||"",example:g.example||"",exampleTranslation:g.exampleTranslation||"",sources:[]};grammarBook.push(e)}
+ e.sources=e.sources||[];e.sources.push(src);
+ saveGrammar();status("已收藏语法「"+g.title+"」到语法本，例句来自本集 "+fmt(src.startSec))}
+function renderGrammar(){
+ const box=$("grammarList");if(!box)return;
+ if($("grammarPanelCount"))$("grammarPanelCount").textContent=grammarBook.length?"共 "+grammarBook.length+" 条":"";
+ box.innerHTML=grammarBook.length?grammarBook.map((e,ei)=>`<div class="g-item">
+  <div class="grammar-head"><span class="g-title">${esc(e.title)}</span><button class="g-del" data-gdel="${ei}" style="margin-left:auto">删除</button></div>
+  <div class="g-expl">${esc(e.explanation)}</div>
+  ${e.example?`<div class="g-bookex">书上例句：${esc(e.example)} ${esc(e.exampleTranslation||"")}</div>`:""}
+  <div class="g-srclabel">视频例句 · 点一下跳回播放</div>
+  ${(e.sources||[]).map((src,si)=>`<button class="g-src" data-gsrc="${ei}:${si}">
+   <div class="g-meta">▶ ${esc(src.category||"")} · ${esc(src.videoTitle)} · ${fmt(src.startSec)} · 第 ${src.lineIndex+1} 句</div>
+   <div class="g-kor">${esc(src.korean)}</div><div class="g-rom">${esc(src.romanization)}</div><div class="g-chi">${esc(src.chinese)}</div>
+  </button>`).join("")}
+ </div>`).join(""):'<div style="color:var(--mut);padding:10px 0">还没有语法。点开任意一句，在语法/表达卡上点「☆ 收藏语法」，视频里的这句会作为例句一起收进来。</div>';
+ box.querySelectorAll("[data-gdel]").forEach(b=>b.onclick=()=>{const t=grammarBook[+b.dataset.gdel].title;grammarBook.splice(+b.dataset.gdel,1);saveGrammar();status("已从语法本删除「"+t+"」")});
+ box.querySelectorAll("[data-gsrc]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.gsrc.split(":").map(Number);const src=grammarBook[a].sources[c];
+  const v=VIDEOS.find(x=>x.youtubeId===src.videoId);if(!v){status("这条例句的视频不在物料库里了");return}
+  showTab("sub");openVideo(v,src.lineIndex)});
+ renderGFlash()}
+function renderGFlash(){
+ const area=$("gFlashArea");if(!area||area.classList.contains("hidden"))return;
+ if(!grammarBook.length){area.innerHTML='<div class="g-flash"><div class="gf-hint">语法本还是空的，先去收藏几条语法吧 💙</div></div>';return}
+ if(gFlashIdx<0||gFlashIdx>=grammarBook.length)gFlashIdx=Math.floor(Math.random()*grammarBook.length);
+ const e=grammarBook[gFlashIdx],src=(e.sources||[])[0];
+ area.innerHTML=`<div class="g-flash" id="gFlashCard">
+  <div class="gf-hint">语法抽卡 · ${gFlashIdx+1} / ${grammarBook.length} · 点卡片${gFlashFlip?"收起":"翻面"}</div>
+  <div class="gf-title">${esc(e.title)}</div>
+  ${gFlashFlip?`<div class="gf-body">${esc(e.explanation)}${e.example?`<div class="g-bookex">书上例句：${esc(e.example)} ${esc(e.exampleTranslation||"")}</div>`:""}${src?`<div class="g-srclabel">视频例句</div><div style="font-weight:700">${esc(src.korean)}</div><div style="color:#7d9fc4;font-size:12px">${esc(src.romanization)}</div><div style="color:#475569;font-size:13px">${esc(src.chinese)}（${esc(src.category||"")} · ${fmt(src.startSec)}）</div>`:""}</div>`:'<div class="gf-hint">想一想它是什么意思，再点卡片翻面</div>'}
+ </div>
+ <button id="gFlashNext" style="margin-top:10px">下一张 →</button>`;
+ $("gFlashCard").onclick=()=>{gFlashFlip=!gFlashFlip;renderGFlash()};
+ $("gFlashNext").onclick=()=>{gFlashIdx=(gFlashIdx+1)%grammarBook.length;gFlashFlip=false;renderGFlash()}}
 let manualUntil=0;
 const RATES=[0.5,0.75,1,1.25,1.5];
 function status(t){$("status").textContent=t}
@@ -378,7 +472,7 @@ function buildList(){
   </div>
   <div class="detail">
    ${(l.words||[]).map((w,wi)=>`<div class="word"><b>${esc(w.word)}</b><span class="wr">${esc(w.romanization)}</span><span>${esc(w.meaning)}</span><span class="pos">${esc(w.pos)}</span><button class="star" data-star="${i}:${wi}" title="收藏生词">☆</button></div>`).join("")}
-   ${(l.grammar||[]).map(g=>`<div class="grammar"><b>语法/表达 · ${esc(g.title)}</b><div>${esc(g.explanation)}</div>${g.example?`<div class="ex">例：${esc(g.example)} ${esc(g.exampleTranslation)}</div>`:""}</div>`).join("")}
+   ${(l.grammar||[]).map((g,gi)=>`<div class="grammar"><div class="grammar-head"><b>语法/表达 · ${esc(g.title)}</b><button class="gstar${gCollected(g.title,i)?" on":""}" data-gstar="${i}:${gi}" title="收藏到语法本，例句就是这一句">${gCollected(g.title,i)?"★ 已收藏":"☆ 收藏语法"}</button></div><div>${esc(g.explanation)}</div>${g.example?`<div class="ex">例：${esc(g.example)} ${esc(g.exampleTranslation)}</div>`:""}</div>`).join("")}
   </div>
  </article>`).join("");
  document.querySelectorAll(".line").forEach(el=>{
@@ -393,6 +487,7 @@ function buildList(){
  document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=e=>{e.stopPropagation();setRate(parseFloat(b.dataset.rate));playLine(+b.dataset.i)});
  document.querySelectorAll("[data-star]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.star.split(":").map(Number);const w=LINES[a].words[c];
   if(!vocab.some(v=>v.word===w.word)){vocab.push(w);saveVocab();b.textContent="★";status("已收藏「"+w.word+"」到生词本")}else status("「"+w.word+"」已经在生词本里了")});
+ document.querySelectorAll("[data-gstar]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.gstar.split(":").map(Number);toggleGrammar(a,c)});
 }
 function setRate(r){rate=r;$("rateBtn").textContent="倍速 "+r+"x";
  document.querySelectorAll("[data-rate]").forEach(b=>b.classList.toggle("on",parseFloat(b.dataset.rate)===r));
@@ -469,15 +564,20 @@ $("tgRom").onclick=()=>{showRom=!showRom;applyToggles()};
 function showTab(which){
  $("quizPanel").classList.toggle("hidden",which!=="quiz");
  $("vocabPanel").classList.toggle("hidden",which!=="vocab");
+ $("grammarPanel").classList.toggle("hidden",which!=="grammar");
  $("tabSub").classList.toggle("on",which==="sub");
  $("tabQuiz").classList.toggle("on",which==="quiz");
  $("tabVocab").classList.toggle("on",which==="vocab");
+ $("tabGrammar").classList.toggle("on",which==="grammar");
  if(which==="quiz"&&!quizCur)newQuiz();
  if(which==="vocab")renderVocab();
+ if(which==="grammar")renderGrammar();
 }
 $("tabSub").onclick=()=>showTab("sub");
 $("tabQuiz").onclick=()=>showTab("quiz");
 $("tabVocab").onclick=()=>showTab("vocab");
+$("tabGrammar").onclick=()=>showTab("grammar");
+$("gFlashBtn").onclick=()=>{const a=$("gFlashArea");a.classList.toggle("hidden");gFlashFlip=false;if(!a.classList.contains("hidden")){gFlashIdx=grammarBook.length?Math.floor(Math.random()*grammarBook.length):-1;renderGFlash()}};
 let quizCur=null,quizRight=0,quizTotal=0;
 function newQuiz(){
  const pool=LINES.map((l,i)=>({l,i})).filter(x=>(x.l.words||[]).some(w=>x.l.korean.includes(w.word)));
@@ -510,10 +610,12 @@ function updateFsOverlay(i){
  if(i<0||i>=LINES.length){box.innerHTML='<div class="fs-kor">播放后，这里会浮现当前句和生词 💙</div>';return}
  const l=LINES[i];
  box.innerHTML=`<div class="fs-rom">${esc(l.romanization)}</div><div class="fs-kor">${esc(l.korean)}</div><div class="fs-chi">${esc(l.chinese)}</div>
- <div class="fs-words">${(l.words||[]).map((w,wi)=>`<button type="button" class="fs-chip" data-fsword="${i}:${wi}" title="点一下收藏到生词本"><b>${esc(w.word)}</b><span>${esc(w.meaning)}</span><span class="star">${vocab.some(v=>v.word===w.word)?"★":"☆"}</span></button>`).join("")}</div>`;
+ <div class="fs-words">${(l.words||[]).map((w,wi)=>`<button type="button" class="fs-chip" data-fsword="${i}:${wi}" title="点一下收藏到生词本"><b>${esc(w.word)}</b><span>${esc(w.meaning)}</span><span class="star">${vocab.some(v=>v.word===w.word)?"★":"☆"}</span></button>`).join("")}</div>
+ ${(l.grammar||[]).length?`<div class="fs-grammar">${l.grammar.map((g,gi)=>`<button type="button" class="fs-gchip" data-fsgrammar="${i}:${gi}" title="收藏到语法本，例句就是这一句"><b>语法 · ${esc(g.title)}</b><span class="star">${gCollected(g.title,i)?"★":"☆"}</span></button>`).join("")}</div>`:""}`;
  box.querySelectorAll("[data-fsword]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.fsword.split(":").map(Number);const w=LINES[a].words[c];
   if(!vocab.some(v=>v.word===w.word)){vocab.push(w);saveVocab();b.querySelector(".star").textContent="★";status("已收藏「"+w.word+"」到生词本")}
   else status("「"+w.word+"」已经在生词本里了")});
+ box.querySelectorAll("[data-fsgrammar]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.fsgrammar.split(":").map(Number);toggleGrammar(a,c)});
 }
 function enterFsVocab(){
  const el=$("fsWrap");
@@ -534,7 +636,7 @@ $("fsToggle").onclick=()=>{fsShown=!fsShown;$("fsOverlay").classList.toggle("min
  const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
  if(on){fsCur=-2;updateFsOverlay(cur);status("全屏生词开：当前句和生词会浮在画面下方，点词可收藏")}
 }));
-buildList();applyCal();applyToggles();saveVocab();setRate(1);renderHome();
+buildList();applyCal();applyToggles();saveVocab();saveGrammar();setRate(1);renderHome();
 $("backHome").onclick=goHome;
 </script>
 </body>
