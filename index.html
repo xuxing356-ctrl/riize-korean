@@ -120,6 +120,45 @@ input[type=range]{height:6px;cursor:pointer}
 .empty{padding:70px 0;letter-spacing:.05em}
 @media(max-width:919px){header{padding:20px 18px 18px;border-radius:24px}.cats button{padding:8px 16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ui-v6-home-bento: richer home, soft blobs, staggered cards */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(560px 380px at 12% -6%,rgba(169,194,220,.55),transparent 65%),
+ radial-gradient(640px 420px at 92% 8%,rgba(190,214,238,.50),transparent 65%),
+ radial-gradient(520px 520px at 78% 88%,rgba(221,232,242,.65),transparent 65%),
+ radial-gradient(rgba(125,159,196,.16) 1.6px,transparent 2.1px);
+ background-size:auto,auto,auto,30px 30px}
+.bento{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 4px}
+.bcard{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:18px;text-align:left;width:100%;animation:rise .65s var(--ease) both;transition:transform .45s var(--ease),box-shadow .45s var(--ease)}
+button.bcard{cursor:pointer;font:inherit;color:var(--ink)}
+button.bcard:hover{transform:translateY(-3px);box-shadow:0 20px 44px rgba(95,127,166,.20)}
+.bcard:nth-child(2){animation-delay:.07s}.bcard:nth-child(3){animation-delay:.14s}.bcard:nth-child(4){animation-delay:.21s}
+.b-continue{grid-column:span 2;background:linear-gradient(135deg,rgba(169,194,220,.72),rgba(255,255,255,.55));position:relative;overflow:hidden}
+.b-continue::after{content:"";position:absolute;right:-34px;top:-34px;width:150px;height:150px;border-radius:50%;background:radial-gradient(rgba(255,255,255,.9) 2.4px,transparent 3px);background-size:22px 22px;opacity:.55;pointer-events:none}
+.b-daily{grid-column:span 4;background:linear-gradient(120deg,rgba(255,255,255,.72),rgba(221,232,242,.55))}
+.blabel{font-size:10.5px;font-weight:700;letter-spacing:.22em;color:var(--blue2);text-transform:uppercase}
+.btitle{font-size:17px;font-weight:800;line-height:1.45;margin-top:8px;letter-spacing:-.005em}
+.bsub{color:var(--mut);font-size:12.5px;margin-top:6px;line-height:1.55}
+.bnum{font-size:38px;font-weight:800;line-height:1.1;margin-top:8px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bnum small{font-size:13px;font-weight:600;color:var(--mut);letter-spacing:.04em}
+.bbar{height:6px;border-radius:999px;background:rgba(255,255,255,.75);margin-top:14px;overflow:hidden}
+.bbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--blue2));transition:width .8s var(--ease)}
+.bcta{display:inline-block;margin-top:12px;background:rgba(255,255,255,.92);color:var(--blue2);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px rgba(95,127,166,.16)}
+.daily-kor{font-size:clamp(19px,3.4vw,25px);font-weight:800;line-height:1.5;margin-top:8px;letter-spacing:-.005em}
+.daily-rom{color:var(--blue);font-size:13px;margin-top:5px}
+.daily-chi{color:#475569;font-size:14px;margin-top:3px}
+.libhead{display:flex;align-items:baseline;gap:10px;margin:26px 2px 2px}
+.libhead h2{font-size:19px;margin:0;font-weight:800;letter-spacing:-.01em}
+.libhead span{color:var(--mut);font-size:12.5px}
+.cover{position:relative;overflow:hidden}
+.cover .cbadge{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);color:var(--blue2);border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700;letter-spacing:.08em}
+.cover .cdur{position:absolute;right:12px;bottom:12px;background:rgba(51,71,94,.62);backdrop-filter:blur(8px);color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.vcard{animation-delay:calc(var(--i,0)*.07s)}
+.homefoot{text-align:center;color:var(--mut);font-size:12.5px;letter-spacing:.14em;margin:44px 0 6px;line-height:2}
+.homefoot b{color:var(--blue2);font-weight:700}
+.learninfo{display:flex;gap:7px;flex-wrap:wrap;padding:12px 12px 0}
+.learninfo span{background:rgba(221,232,242,.8);color:var(--blue2);border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:3px 11px;font-size:11.5px;font-weight:700;letter-spacing:.05em}
+@media(max-width:719px){.bento{grid-template-columns:repeat(2,1fr);gap:11px}.b-continue{grid-column:span 2}.b-daily{grid-column:span 2}.bcard{padding:15px;border-radius:20px}.bnum{font-size:31px}}
 </style>
 </head>
 <body>
@@ -128,14 +167,18 @@ input[type=range]{height:6px;cursor:pointer}
 <div class="sub" id="headSub">绵绵用力 久久为功 💙</div>
 </header>
 <section id="homeView"><!-- home-v3-categories -->
+<div class="bento" id="bento"></div>
+<div class="libhead"><h2>物料库</h2><span id="libCount"></span></div>
 <div class="cats" id="cats"></div>
 <div class="vgrid" id="vgrid"></div>
 <div class="empty hidden" id="homeEmpty">还没有，之后添加</div>
+<div class="homefoot"><b>绵绵用力 · 久久为功</b><br>每天一句，慢慢来 💙</div>
 </section>
 <main id="learnView" class="hidden">
 <section class="left">
 <div class="card">
 <div class="player-wrap"><div id="player"></div></div>
+<div class="learninfo"><span>物料</span><span>2026-12-28</span><span>21:19</span><span>共 294 句</span><span>点句只播一句</span></div>
 <div class="toolbar">
 <button id="backHome">← 首页</button>
 <button id="tabSub" class="on">字幕</button>
@@ -180,23 +223,74 @@ const VIDEO_ID="R0UioI5eKyU",DURATION=1279;
 const VIDEOS=[{youtubeId:VIDEO_ID,title:"마피아와 함께 하는 땡스꼬롬데이🍷 | Thanksgiving Day",category:"物料",date:"2026-12-28",duration:"21:19",lineCount:LINES.length,cover:"https://i.ytimg.com/vi/R0UioI5eKyU/hqdefault.jpg"}];
 const CATS=["全部","物料","团综","直播"];
 let curCat="全部",playerStarted=false;
+function dailyIndex(){
+ const now=new Date(),start=new Date(now.getFullYear(),0,0);
+ const day=Math.floor((now-start)/86400000);
+ const pool=LINES.map((l,i)=>i).filter(i=>LINES[i].korean.length<=64&&LINES[i].chinese);
+ return pool[day%pool.length];
+}
+function renderBento(){
+ const pos=parseFloat(localStorage.getItem("riize_pos")||"0")||0;
+ let idx=-1;for(let i=0;i<LINES.length;i++){if(pos>=LINES[i].startSec)idx=i}
+ const started=pos>5&&idx>=0;
+ const pct=Math.min(100,Math.round(pos/DURATION*100));
+ const di=dailyIndex(),d=LINES[di];
+ const totalLines=VIDEOS.reduce((a,v)=>a+v.lineCount,0);
+ $("bento").innerHTML=`
+ <button class="bcard b-continue" id="bContinue">
+  <div class="blabel">${started?"继续看 · CONTINUE":"开始学习 · START"}</div>
+  <div class="btitle">${esc(VIDEOS[0].title)}</div>
+  <div class="bsub">${started?"上次看到第 "+(idx+1)+" / "+LINES.length+" 句 · "+fmt(pos)+" / "+VIDEOS[0].duration:"共 "+LINES.length+" 句 · 逐句罗马音 + 中文 + 精讲"}</div>
+  <div class="bbar"><i style="width:${started?pct:0}%"></i></div>
+  <span class="bcta">${started?"▶ 继续看":"▶ 开始看"}</span>
+ </button>
+ <button class="bcard" id="bVocab">
+  <div class="blabel">生词本 · VOCAB</div>
+  <div class="bnum">${vocab.length}<small> 个词</small></div>
+  <div class="bsub">${vocab.length?"点开复习收藏的词":"点开任意一句，点 ☆ 收藏"}</div>
+ </button>
+ <div class="bcard">
+  <div class="blabel">物料库 · LIBRARY</div>
+  <div class="bnum">${VIDEOS.length}<small> 集 · ${totalLines} 句</small></div>
+  <div class="bsub">物料 / 团综 / 直播，慢慢攒</div>
+ </div>
+ <button class="bcard b-daily" id="bDaily">
+  <div class="blabel">今日一句 · DAILY LINE · 第 ${di+1} 句</div>
+  <div class="daily-kor">${esc(d.korean)}</div>
+  <div class="daily-rom">${esc(d.romanization)}</div>
+  <div class="daily-chi">${esc(d.chinese)}</div>
+  <span class="bcta">▶ 听这一句</span>
+ </button>`;
+ $("bContinue").onclick=()=>openVideo(started?idx:undefined);
+ $("bDaily").onclick=()=>openVideo(di);
+ $("bVocab").onclick=()=>{openVideo();showTab("vocab")};
+}
 function renderHome(){
+ renderBento();
+ $("libCount").textContent="共 "+VIDEOS.length+" 集 · "+VIDEOS.reduce((a,v)=>a+v.lineCount,0)+" 句";
  $("cats").innerHTML=CATS.map(c=>`<button data-cat="${c}" class="${c===curCat?"on":""}">${c}</button>`).join("");
  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{curCat=b.dataset.cat;renderHome()});
  const list=VIDEOS.filter(v=>curCat==="全部"||v.category===curCat);
  $("homeEmpty").classList.toggle("hidden",list.length>0);
- $("vgrid").innerHTML=list.map(v=>`<button class="vcard" data-open="${v.youtubeId}"><img src="${v.cover}" alt=""><div class="vin"><div class="vt">${esc(v.title)}</div><div class="vm"><span class="badge">${esc(v.category)}</span><span>${esc(v.date)}</span><span>共 ${v.lineCount} 句</span><span>${esc(v.duration)}</span></div></div></button>`).join("");
- document.querySelectorAll("[data-open]").forEach(b=>b.onclick=openVideo);
+ $("vgrid").innerHTML=list.map((v,vi)=>`<button class="vcard" style="--i:${vi}" data-open="${v.youtubeId}"><div class="cover"><img src="${v.cover}" alt=""><span class="cbadge">${esc(v.category)}</span><span class="cdur">▶ ${esc(v.duration)}</span></div><div class="vin"><div class="vt">${esc(v.title)}</div><div class="vm"><span class="badge">${esc(v.category)}</span><span>${esc(v.date)}</span><span>共 ${v.lineCount} 句</span><span>${esc(v.duration)}</span></div></div></button>`).join("");
+ document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openVideo());
 }
-function openVideo(){
+function openVideo(jump){
  $("homeView").classList.add("hidden");$("learnView").classList.remove("hidden");$("playbar").classList.remove("hidden");
  $("headSub").textContent=VIDEOS[0].title+" · 共 "+LINES.length+" 句 · 点一句只播一句，点底部播放连续看";
  window.scrollTo(0,0);ensurePlayer();
+ if(typeof jump==="number"&&jump>=0){
+  document.querySelectorAll(".line.open").forEach(x=>x.classList.remove("open"));
+  const el=$("line-"+jump);if(el){el.classList.add("open");setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"center"}),60)}
+  let tries=0;const iv=setInterval(()=>{tries++;
+   if(ready){clearInterval(iv);playLine(jump)}
+   else if(tries>75)clearInterval(iv)},200);
+ }
 }
 function goHome(){
  if(ready&&player.pauseVideo)player.pauseVideo();
  $("learnView").classList.add("hidden");$("playbar").classList.add("hidden");$("homeView").classList.remove("hidden");
- $("headSub").textContent="选一个物料，逐句学韩语 💙";window.scrollTo(0,0);
+ $("headSub").textContent="绵绵用力 久久为功 💙";renderHome();window.scrollTo(0,0);
 }
 function ensurePlayer(){
  if(playerStarted)return;playerStarted=true;
