@@ -214,6 +214,15 @@ h1::before{font-size:9.5px;letter-spacing:.2em;color:#7c9abd;margin-bottom:4px}
 .fs-grammar{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .fs-gchip{display:inline-flex;gap:5px;align-items:baseline;background:rgba(221,232,242,.85);border:1px solid rgba(125,159,196,.5);border-radius:999px;padding:3px 10px;font-size:12.5px;color:#2f4359;cursor:pointer}
 .fs-gchip .star{color:#c9a227}
+/* independent book pages */
+.bookView{max-width:860px;margin:auto;padding:14px 14px 70px;animation:rise .5s var(--ease) both}
+.book-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.book-head h2{font-size:clamp(21px,4vw,28px);margin:0;font-weight:800;letter-spacing:-.01em}
+.book-head .blabel{width:100%}
+.book-head .book-count{color:var(--mut);font-size:13px}
+.book-card{padding:18px}
+.book-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+@media(max-width:719px){.bookView{padding:10px 10px 56px}.book-card{padding:14px}}
 </style>
 </head>
 <body>
@@ -228,6 +237,24 @@ h1::before{font-size:9.5px;letter-spacing:.2em;color:#7c9abd;margin-bottom:4px}
 <div class="vgrid" id="vgrid"></div>
 <div class="empty hidden" id="homeEmpty">还没有，之后添加</div>
 <div class="homefoot"><b>绵绵用力 · 久久为功</b><br>每天一句，慢慢来 💙</div>
+</section>
+<section id="vocabView" class="bookView hidden"><!-- vocab-page -->
+<div class="book-head"><div class="blabel">VOCAB · 独立页面</div><button id="vocabBackHome">← 首页</button><h2>生词本</h2><span class="book-count" id="vocabPageCount"></span></div>
+<div class="card panel book-card">
+<div style="color:var(--mut);font-size:12.5px;line-height:1.6">收藏的生词都在这个独立页面里复习，不混进播放页。</div>
+<div class="book-actions" style="margin-top:10px"><button id="vFlashBtn">🃏 抽卡复习</button></div>
+<div id="vFlashArea" class="hidden"></div>
+<div id="vocabList"></div>
+</div>
+</section>
+<section id="grammarView" class="bookView hidden"><!-- grammar-page -->
+<div class="book-head"><div class="blabel">GRAMMAR · 独立页面</div><button id="grammarBackHome">← 首页</button><h2>语法本</h2><span class="book-count" id="grammarPanelCount"></span></div>
+<div class="card panel book-card">
+<div style="color:var(--mut);font-size:12.5px;line-height:1.6">收藏的语法和视频里的例句都在这个独立页面里，点例句跳回那一集那一句播放，浏览器返回可回到语法本。</div>
+<div class="book-actions" style="margin-top:10px"><button id="gFlashBtn">🃏 抽卡复习</button></div>
+<div id="gFlashArea" class="hidden"></div>
+<div id="grammarList" style="margin-top:6px"></div>
+</div>
 </section>
 <main id="learnView" class="hidden">
 <section class="left">
@@ -260,16 +287,6 @@ h1::before{font-size:9.5px;letter-spacing:.2em;color:#7c9abd;margin-bottom:4px}
 <div class="opts" id="quizOpts"></div>
 <div id="quizMsg" style="margin-top:10px;font-weight:600"></div>
 <button id="quizNext" style="margin-top:10px">下一题</button>
-</div>
-<div class="card panel hidden" id="vocabPanel" style="margin-top:12px">
-<h2>生词本</h2><div id="vocabList"></div>
-</div>
-<div class="card panel hidden" id="grammarPanel" style="margin-top:12px">
-<h2>语法本 <span id="grammarPanelCount" style="color:var(--mut);font-size:13px"></span></h2>
-<div style="color:var(--mut);font-size:12.5px;line-height:1.6">收藏的语法和视频里的例句都在这里，点例句跳回那一集那一句播放。</div>
-<button id="gFlashBtn" style="margin-top:10px">🃏 抽卡复习</button>
-<div id="gFlashArea" class="hidden"></div>
-<div id="grammarList" style="margin-top:6px"></div>
 </div>
 </section>
 <section id="list" aria-label="字幕列表"></section>
@@ -322,7 +339,7 @@ function renderBento(){
  </button>
  <button class="bcard" id="bVocab">
   <div class="blabel">生词本 · VOCAB</div>
-  <div class="bnum">${vocab.length}<small> 个词</small></div>
+  <div class="bnum" id="bVocabNum">${vocab.length}<small> 个词</small></div>
   <div class="bsub">${vocab.length?"点开复习收藏的词":"点开任意一句，点 ☆ 收藏"}</div>
  </button>
  <button class="bcard" id="bGrammar">
@@ -342,10 +359,10 @@ function renderBento(){
   <div class="daily-chi">${esc(d.chinese)}</div>
   <span class="bcta">▶ 听这一句</span>
  </button>`;
- $("bContinue").onclick=()=>openVideo(cv,started?idx:undefined);
- $("bDaily").onclick=()=>openVideo(dp.v,di);
- $("bVocab").onclick=()=>{openVideo(cv);showTab("vocab")};
- $("bGrammar").onclick=()=>{openVideo(cv);showTab("grammar")};
+ $("bContinue").onclick=()=>navigate("#play/"+cv.youtubeId+(started?"/"+idx:""));
+ $("bDaily").onclick=()=>navigate("#play/"+dp.v.youtubeId+"/"+di);
+ $("bVocab").onclick=()=>navigate("#vocab");
+ $("bGrammar").onclick=()=>navigate("#grammar");
 }
 function renderHome(){
  renderBento();
@@ -355,12 +372,12 @@ function renderHome(){
  const list=VIDEOS.filter(v=>curCat==="全部"||v.category===curCat);
  $("homeEmpty").classList.toggle("hidden",list.length>0);
  $("vgrid").innerHTML=list.map((v,vi)=>`<button class="vcard" style="--i:${vi}" data-open="${v.youtubeId}"><div class="cover"><img src="${v.cover}" alt=""><span class="cbadge">${esc(v.category)}</span><span class="cdur">▶ ${esc(v.duration)}</span></div><div class="vin"><div class="vt">${esc(v.title)}</div><div class="vm"><span class="badge">${esc(v.category)}</span><span>${esc(v.date)}</span><span>共 ${v.lineCount} 句</span><span>${esc(v.duration)}</span></div></div></button>`).join("");
- document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openVideo(VIDEOS.find(v=>v.youtubeId===b.dataset.open)));
+ document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>navigate("#play/"+b.dataset.open));
 }
 function openVideo(video,jump){
  if(video&&video.youtubeId!==curVideo.youtubeId){curVideo=video;LINES=curVideo.lines;cur=-1;quizCur=null;cal=loadCal();buildList();applyCal();applyToggles();setRate(rate)}
  localStorage.setItem("riize_last",curVideo.youtubeId);
- $("homeView").classList.add("hidden");$("learnView").classList.remove("hidden");$("playbar").classList.remove("hidden");
+ showOnly("learnView");$("playbar").classList.remove("hidden");
  $("headSub").textContent=curVideo.title+" · 共 "+LINES.length+" 句 · 点一句只播一句，点底部播放连续看";
  $("learnInfo").innerHTML="<span>"+esc(curVideo.category)+"</span><span>"+esc(curVideo.date)+"</span><span>"+esc(curVideo.duration)+"</span><span>共 "+LINES.length+" 句</span><span>点句只播一句</span>";
  $("ytLink").href="https://www.youtube.com/watch?v="+curVideo.youtubeId;
@@ -380,11 +397,23 @@ function openVideo(video,jump){
    else if(tries>75)clearInterval(iv)},200);
  }
 }
-function goHome(){
- if(ready&&player.pauseVideo)player.pauseVideo();
- $("learnView").classList.add("hidden");$("playbar").classList.add("hidden");$("homeView").classList.remove("hidden");
- $("headSub").textContent="绵绵用力 久久为功 💙";renderHome();window.scrollTo(0,0);
+function goHome(){navigate("#home")}
+function showOnly(id){
+ ["homeView","vocabView","grammarView","learnView"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
+ if(id!=="learnView"){$("playbar").classList.add("hidden");if(ready&&player.pauseVideo)player.pauseVideo()}
 }
+function navigate(hash){
+ if(location.hash===hash)routeFromHash();else location.hash=hash;
+}
+function routeFromHash(){
+ const h=location.hash||"#home";
+ if(h==="#vocab"){showOnly("vocabView");$("headSub").textContent="生词本 · 绵绵用力 久久为功 💙";renderVocab();window.scrollTo(0,0);return}
+ if(h==="#grammar"){showOnly("grammarView");$("headSub").textContent="语法本 · 绵绵用力 久久为功 💙";renderGrammar();window.scrollTo(0,0);return}
+ const m=h.match(/^#play\/([A-Za-z0-9_-]+)(?:\/(\d+))?$/);
+ if(m){const v=VIDEOS.find(x=>x.youtubeId===m[1]);if(v){openVideo(v,m[2]!==undefined?+m[2]:undefined);return}}
+ showOnly("homeView");$("headSub").textContent="绵绵用力 久久为功 💙";renderHome();window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",routeFromHash);
 function ensurePlayer(){
  if(playerStarted)return;playerStarted=true;
  const tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";document.head.appendChild(tag);
@@ -436,7 +465,7 @@ function renderGrammar(){
  box.querySelectorAll("[data-gdel]").forEach(b=>b.onclick=()=>{const t=grammarBook[+b.dataset.gdel].title;grammarBook.splice(+b.dataset.gdel,1);saveGrammar();status("已从语法本删除「"+t+"」")});
  box.querySelectorAll("[data-gsrc]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.gsrc.split(":").map(Number);const src=grammarBook[a].sources[c];
   const v=VIDEOS.find(x=>x.youtubeId===src.videoId);if(!v){status("这条例句的视频不在物料库里了");return}
-  showTab("sub");openVideo(v,src.lineIndex)});
+  navigate("#play/"+v.youtubeId+"/"+src.lineIndex)});
  renderGFlash()}
 function renderGFlash(){
  const area=$("gFlashArea");if(!area||area.classList.contains("hidden"))return;
@@ -454,10 +483,26 @@ function renderGFlash(){
 let manualUntil=0;
 const RATES=[0.5,0.75,1,1.25,1.5];
 function status(t){$("status").textContent=t}
-function saveVocab(){localStorage.setItem("riize_vocab",JSON.stringify(vocab));$("vocabCount").textContent=vocab.length?"("+vocab.length+")":"";renderVocab()}
+function saveVocab(){localStorage.setItem("riize_vocab",JSON.stringify(vocab));$("vocabCount").textContent=vocab.length?"("+vocab.length+")":"";if($("bVocabNum"))$("bVocabNum").innerHTML=vocab.length+"<small> 个词</small>";renderVocab()}
+let vFlashIdx=-1,vFlashFlip=false;
+function renderVFlash(){
+ const area=$("vFlashArea");if(!area||area.classList.contains("hidden"))return;
+ if(!vocab.length){area.innerHTML='<div class="g-flash"><div class="gf-hint">生词本还是空的，先去收藏几个词吧 💙</div></div>';return}
+ if(vFlashIdx<0||vFlashIdx>=vocab.length)vFlashIdx=Math.floor(Math.random()*vocab.length);
+ const v=vocab[vFlashIdx];
+ area.innerHTML=`<div class="g-flash" id="vFlashCard">
+  <div class="gf-hint">生词抽卡 · ${vFlashIdx+1} / ${vocab.length} · 点卡片${vFlashFlip?"收起":"翻面"}</div>
+  <div class="gf-title">${esc(v.word)}</div>
+  ${vFlashFlip?`<div class="gf-body" style="text-align:center"><div style="color:#7d9fc4">${esc(v.romanization)}</div><div style="font-size:16px;font-weight:700;margin-top:4px">${esc(v.meaning)}</div><div style="color:var(--mut);font-size:12.5px">${esc(v.pos)}</div></div>`:'<div class="gf-hint">想一想它是什么意思，再点卡片翻面</div>'}
+ </div>
+ <button id="vFlashNext" style="margin-top:10px">下一张 →</button>`;
+ $("vFlashCard").onclick=()=>{vFlashFlip=!vFlashFlip;renderVFlash()};
+ $("vFlashNext").onclick=()=>{vFlashIdx=(vFlashIdx+1)%vocab.length;vFlashFlip=false;renderVFlash()}}
 function renderVocab(){
+ if($("vocabPageCount"))$("vocabPageCount").textContent=vocab.length?"共 "+vocab.length+" 个词":"";
  $("vocabList").innerHTML=vocab.length?vocab.map((v,i)=>`<div class="vocab-item"><b>${esc(v.word)}</b><span style="color:#7d9fc4;font-size:12px">${esc(v.romanization)}</span><span>${esc(v.meaning)}</span><span style="color:var(--mut);font-size:12px">${esc(v.pos)}</span><button data-del="${i}" style="margin-left:auto;padding:2px 9px">删除</button></div>`).join(""):'<div style="color:var(--mut)">还没有生词。点开任意一句，点单词右边的 ☆ 收藏。</div>';
  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{vocab.splice(+b.dataset.del,1);saveVocab()});
+ renderVFlash();
 }
 function buildList(){
  $("list").innerHTML=LINES.map((l,i)=>`
@@ -563,20 +608,14 @@ $("tgChi").onclick=()=>{showChi=!showChi;applyToggles()};
 $("tgRom").onclick=()=>{showRom=!showRom;applyToggles()};
 function showTab(which){
  $("quizPanel").classList.toggle("hidden",which!=="quiz");
- $("vocabPanel").classList.toggle("hidden",which!=="vocab");
- $("grammarPanel").classList.toggle("hidden",which!=="grammar");
  $("tabSub").classList.toggle("on",which==="sub");
  $("tabQuiz").classList.toggle("on",which==="quiz");
- $("tabVocab").classList.toggle("on",which==="vocab");
- $("tabGrammar").classList.toggle("on",which==="grammar");
  if(which==="quiz"&&!quizCur)newQuiz();
- if(which==="vocab")renderVocab();
- if(which==="grammar")renderGrammar();
 }
 $("tabSub").onclick=()=>showTab("sub");
 $("tabQuiz").onclick=()=>showTab("quiz");
-$("tabVocab").onclick=()=>showTab("vocab");
-$("tabGrammar").onclick=()=>showTab("grammar");
+$("tabVocab").onclick=()=>navigate("#vocab");
+$("tabGrammar").onclick=()=>navigate("#grammar");
 $("gFlashBtn").onclick=()=>{const a=$("gFlashArea");a.classList.toggle("hidden");gFlashFlip=false;if(!a.classList.contains("hidden")){gFlashIdx=grammarBook.length?Math.floor(Math.random()*grammarBook.length):-1;renderGFlash()}};
 let quizCur=null,quizRight=0,quizTotal=0;
 function newQuiz(){
@@ -638,6 +677,10 @@ $("fsToggle").onclick=()=>{fsShown=!fsShown;$("fsOverlay").classList.toggle("min
 }));
 buildList();applyCal();applyToggles();saveVocab();saveGrammar();setRate(1);renderHome();
 $("backHome").onclick=goHome;
+$("vocabBackHome").onclick=goHome;
+$("grammarBackHome").onclick=goHome;
+$("vFlashBtn").onclick=()=>{const a=$("vFlashArea");a.classList.toggle("hidden");vFlashFlip=false;if(!a.classList.contains("hidden")){vFlashIdx=vocab.length?Math.floor(Math.random()*vocab.length):-1;renderVFlash()}};
+routeFromHash();
 </script>
 </body>
 </html>
