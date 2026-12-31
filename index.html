@@ -545,7 +545,10 @@ a.vcard .cover{display:block;position:relative}
 @media(prefers-reduced-motion:reduce){.vr-card{transition:none}.vr-bar i{transition:none}}
 </style>
 
-<style>/* password-gate-v23 + fish-tts-v23 */
+<style>/* password-gate-v23 + fish-tts-v24 */
+.vr-speak.loading,.vocab-speak.loading{opacity:.65;pointer-events:none;animation:fishPulse 1s ease-in-out infinite}
+@keyframes fishPulse{0%,100%{transform:scale(1)}50%{transform:scale(.92)}}
+.vocab-speak{padding:2px 9px;font-size:13px}
 html.gate-locked body{overflow:hidden}
 html.gate-locked body>*:not(#pwGate){visibility:hidden!important}
 #pwGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(rgba(255,255,255,.75) 2.4px,transparent 3px),linear-gradient(180deg,#c9d9ea 0,#e6eff7 45%,#f7fbfe 100%);background-size:30px 30px,100% 100%}
@@ -1029,11 +1032,21 @@ function vExample(v){
  try{for(const vid of VIDEOS){for(const l of vid.lines){if((l.words||[]).some(w=>w.word===v.word&&w.meaning===v.meaning)){out={kor:l.korean,chi:l.chinese,cat:vid.category||""};break}}if(out)break}}catch(e){}
  vExCache[k]=out;return out;
 }
-/* fish-tts-v23: 优先 Fish Audio（经 Supabase Edge Function 代理），失败回退浏览器朗读 */
+/* fish-tts-v24: 优先 Fish Audio（经 Supabase Edge Function 代理），失败才回退浏览器朗读。
+   v23 根因修复：Fish 免费档生成常超过 9 秒，旧版 9 秒超时直接回退机械朗读；
+   实测一次生成用了 98 秒，现在等 120 秒、按钮显示生成中、点击时先解锁音频播放，避免生成完被浏览器拦截。 */
 var FISH_TTS_URL="https://bidfhpsgsciaglcutsqv.supabase.co/functions/v1/dynamic-function";
 var FISH_REF="bb68283a3c4b4510860e912eaa18ea55";
 var FISH_KEY="sb_publishable_00pYrlZqgfPY5Aw7kChSSg_oB2PPf7Z";
-var fishCache={},fishAudio=null,fishSeq=0;
+var FISH_TIMEOUT_MS=120000;
+var fishCache={},fishAudio=null,fishSeq=0,fishBtn=null;
+function fishSetBtn(btn,loading){
+ try{
+  if(fishBtn&&fishBtn!==btn){fishBtn.classList.remove("loading");fishBtn.textContent="🔊";fishBtn.removeAttribute("aria-busy")}
+  fishBtn=loading?btn:null;
+  if(btn){btn.classList.toggle("loading",!!loading);btn.textContent=loading?"⏳":"🔊";if(loading)btn.setAttribute("aria-busy","true");else btn.removeAttribute("aria-busy")}
+ }catch(e){}
+}
 function vSpeakBrowser(word){
  try{
   if(!window.speechSynthesis){status("这个浏览器不支持朗读，换 Chrome 试试");return}
@@ -1044,28 +1057,64 @@ function vSpeakBrowser(word){
   speechSynthesis.speak(u);
  }catch(e){status("朗读没成功，再点一次试试")}
 }
-function vSpeak(word){
+function fishUnlockAudio(){
+ /* 在点击手势内同步创建并播放极短静音，解锁同一 Audio 元素，
+    这样几十秒后 Fish 音频回来时 play() 不会被自动播放策略拦截。 */
+ try{
+  if(!fishAudio)fishAudio=new Audio();
+  fishAudio.muted=true;
+  fishAudio.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+  var pr=fishAudio.play();if(pr&&pr.catch)pr.catch(function(){});
+ }catch(e){}
+}
+function vSpeak(word,btn){
  if(!word)return;
  var seq=++fishSeq;
- try{if(fishAudio){fishAudio.pause();fishAudio=null}}catch(e){}
  try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+ fishUnlockAudio();
  function playUrl(url){
   if(seq!==fishSeq)return;
-  try{fishAudio=new Audio(url);var pr=fishAudio.play();if(pr&&pr.catch)pr.catch(function(){vSpeakBrowser(word)})}
-  catch(e){vSpeakBrowser(word)}
+  fishSetBtn(btn,false);
+  try{
+   if(!fishAudio)fishAudio=new Audio();
+   fishAudio.pause();fishAudio.muted=false;fishAudio.src=url;fishAudio.currentTime=0;
+   var pr=fishAudio.play();
+   if(pr&&pr.catch)pr.catch(function(err){
+     /* 音频已缓存，不回退机械朗读：提示再点一次即可在手势内播放 */
+     console.warn("[fish-tts] play blocked",err&&err.name,err&&err.message);
+     if(seq===fishSeq)status("读音生成好了，再点一次 🔊 播放");
+   });
+  }catch(e){console.warn("[fish-tts] play error",e);status("读音生成好了，再点一次 🔊 播放")}
  }
  if(fishCache[word]){playUrl(fishCache[word]);return}
  if(!window.fetch||!window.URL||!URL.createObjectURL){vSpeakBrowser(word);return}
+ fishSetBtn(btn,true);
+ status("正在生成读音，Fish 免费档可能要等一分钟左右…");
  var done=false;
- var timer=setTimeout(function(){if(!done){done=true;vSpeakBrowser(word)}},9000);
- fetch(FISH_TTS_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":FISH_KEY,"Authorization":"Bearer "+FISH_KEY},body:JSON.stringify({text:word,reference_id:FISH_REF})})
- .then(function(r){if(!r.ok)throw new Error("fish "+r.status);return r.blob()})
- .then(function(b){
-   if(done)return;done=true;clearTimeout(timer);
-   if(!b||b.size<200)throw new Error("empty audio");
-   var url=URL.createObjectURL(b);fishCache[word]=url;playUrl(url);
+ var timer=setTimeout(function(){
+   if(done)return;done=true;
+   console.warn("[fish-tts] timeout after "+FISH_TIMEOUT_MS+"ms, fallback to browser TTS");
+   if(seq===fishSeq){fishSetBtn(btn,false);status("Fish 读音生成太久，先用浏览器朗读");vSpeakBrowser(word)}
+ },FISH_TIMEOUT_MS);
+ fetch(FISH_TTS_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",
+   headers:{"Content-Type":"application/json","apikey":FISH_KEY,"Authorization":"Bearer "+FISH_KEY},
+   body:JSON.stringify({text:word,reference_id:FISH_REF})})
+ .then(function(r){
+   if(!r.ok)return r.text().then(function(t){throw new Error("fish http "+r.status+" "+String(t).slice(0,200))});
+   return r.blob();
  })
- .catch(function(){if(!done){done=true;clearTimeout(timer);vSpeakBrowser(word)}});
+ .then(function(b){
+   if(!b||b.size<200)throw new Error("empty audio "+(b?b.size:0));
+   var url=URL.createObjectURL(b);fishCache[word]=url;
+   if(done){if(seq===fishSeq)status("读音生成好了，再点一次 🔊 就是 Fish 声音");return} /* 已超时回退过，但缓存保留 */
+   done=true;clearTimeout(timer);
+   if(seq===fishSeq)playUrl(url);else fishSetBtn(btn,false);
+ })
+ .catch(function(err){
+   console.warn("[fish-tts] fetch failed, fallback to browser TTS",err&&err.message);
+   if(done)return;done=true;clearTimeout(timer);
+   if(seq===fishSeq){fishSetBtn(btn,false);vSpeakBrowser(word)}
+ });
 }
 function vMark(known){
  if(vPos>=vDeck.length)return;
@@ -1109,8 +1158,8 @@ function renderVFlash(){
  vBindTop();
  $("vrCard").onclick=()=>{vFlashFlip=!vFlashFlip;$("vrCard").classList.toggle("flipped",vFlashFlip)};
  const sf=$("vrSpeakF"),sb=$("vrSpeakB");
- if(sf)sf.onclick=e=>{e.stopPropagation();vSpeak(v.word)};
- if(sb)sb.onclick=e=>{e.stopPropagation();vSpeak(v.word)};
+ if(sf)sf.onclick=e=>{e.stopPropagation();vSpeak(v.word,sf)};
+ if(sb)sb.onclick=e=>{e.stopPropagation();vSpeak(v.word,sb)};
  $("vrPrev").onclick=()=>{if(vPos>0){vPos--;vFlashFlip=false;renderVFlash()}};
  $("vrNext").onclick=()=>{vPos++;vFlashFlip=false;renderVFlash()};
  $("vrNo").onclick=()=>vMark(false);
@@ -1131,8 +1180,9 @@ document.addEventListener("keydown",e=>{
 });
 function renderVocab(){
  if($("vocabPageCount"))$("vocabPageCount").textContent=vocab.length?"共 "+vocab.length+" 个词":"";
- $("vocabList").innerHTML=vocab.length?vocab.map((v,i)=>`<div class="vocab-item"><b>${esc(v.word)}</b><span style="color:#7d9fc4;font-size:12px">${esc(v.romanization)}</span><span>${esc(v.meaning)}</span><span style="color:var(--mut);font-size:12px">${esc(v.pos)}</span><button data-del="${i}" style="margin-left:auto;padding:2px 9px">删除</button></div>`).join(""):'<div style="color:var(--mut)">还没有生词。点开任意一句，点单词右边的 ☆ 收藏。</div>';
+ $("vocabList").innerHTML=vocab.length?vocab.map((v,i)=>`<div class="vocab-item"><b>${esc(v.word)}</b><span style="color:#7d9fc4;font-size:12px">${esc(v.romanization)}</span><span>${esc(v.meaning)}</span><span style="color:var(--mut);font-size:12px">${esc(v.pos)}</span><button class="vocab-speak" data-speak="${i}" type="button" aria-label="播放读音" style="margin-left:auto">🔊</button><button data-del="${i}" style="padding:2px 9px">删除</button></div>`).join(""):'<div style="color:var(--mut)">还没有生词。点开任意一句，点单词右边的 ☆ 收藏。</div>';
  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{vocab.splice(+b.dataset.del,1);saveVocab()});
+ document.querySelectorAll("[data-speak]").forEach(b=>b.onclick=()=>vSpeak(vocab[+b.dataset.speak].word,b));
  if(!$("vFlashArea").classList.contains("hidden"))renderVFlash();
 }
 let reports={};try{reports=JSON.parse(localStorage.getItem("riize_reports")||"{}")}catch(e){reports={}}if(!reports||typeof reports!=="object"||Array.isArray(reports))reports={}
