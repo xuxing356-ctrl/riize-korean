@@ -480,6 +480,22 @@ button:hover .ic{transform:translateY(-1px)}
 .cloud-btn:disabled{opacity:.55;cursor:wait}
 .cloud-msg{font-size:11px;color:var(--mut);line-height:1.55;margin:8px 2px 0;white-space:pre-wrap;word-break:break-word}
 @media(max-width:640px){.cloud-mini{right:124px;top:8px}.cloud-menu{width:228px}}
+
+/* sync-ui-fix-v15: spacing between header mini buttons + centered cloud modal above Bento */
+header{z-index:90}
+.cloud-mini{right:178px}
+@media(max-width:640px){
+ header{padding-top:44px}
+ .anki-mini{right:72px;top:8px}
+ .cloud-mini{right:152px;top:8px}
+}
+.cloud-overlay{position:fixed;inset:0;z-index:9998;background:rgba(47,67,89,.34);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.cloud-overlay.hidden{display:none}
+.cloud-menu{position:fixed;left:50%;top:50%;right:auto;transform:translate(-50%,-50%);z-index:9999;width:min(348px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto;padding:18px;border-radius:20px;background:rgba(255,255,255,.97);box-shadow:0 24px 60px rgba(47,67,89,.28)}
+.cloud-menu .cloud-title{font-size:13px}
+.cloud-menu .cloud-sub{font-size:12px}
+.cloud-menu input{padding:10px 11px;font-size:14px}
+.cloud-menu .cloud-btn{padding:10px 8px}
 </style>
 
 </head>
@@ -1233,7 +1249,8 @@ var wrap=document.createElement("div");wrap.className="cloud-mini";
 wrap.innerHTML='<button id="cloudMiniBtn" class="cloud-icon-btn" type="button" aria-label="账号云同步" aria-haspopup="true" aria-expanded="false" title="账号云同步">'
 +'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .42-8.98 6 6 0 0 0-11.7 1.62A4 4 0 0 0 7 19z"/></svg>'
 +'同步<span class="cloud-dot" id="cloudDot"></span></button>'
-+'<div id="cloudMenu" class="cloud-menu hidden" role="menu">'
++'<div id="cloudOverlay" class="cloud-overlay hidden"></div>'
++'<div id="cloudMenu" class="cloud-menu hidden" role="menu" aria-modal="true">'
 +'<div class="cloud-title">账号云同步</div>'
 +'<div class="cloud-sub" id="cloudStatus">未登录。登录后生词本、语法本、进度和设置会在电脑和手机之间自动同步。</div>'
 +'<div id="cloudForm"><input id="cloudEmail" type="email" placeholder="邮箱" autocomplete="email">'
@@ -1245,10 +1262,11 @@ wrap.innerHTML='<button id="cloudMiniBtn" class="cloud-icon-btn" type="button" a
 +'<button class="cloud-btn" id="cloudLogout" type="button">退出登录</button></div></div>'
 +'<div class="cloud-msg" id="cloudMsg"></div></div>';
 host.parentElement.appendChild(wrap);
-var btn=wrap.querySelector("#cloudMiniBtn"),menu=wrap.querySelector("#cloudMenu"),
+var btn=wrap.querySelector("#cloudMiniBtn"),menu=wrap.querySelector("#cloudMenu"),overlay=wrap.querySelector("#cloudOverlay"),
     statusEl=wrap.querySelector("#cloudStatus"),msgEl=wrap.querySelector("#cloudMsg"),
     formEl=wrap.querySelector("#cloudForm"),loggedEl=wrap.querySelector("#cloudLogged"),
     dotEl=wrap.querySelector("#cloudDot");
+document.body.appendChild(overlay);document.body.appendChild(menu);
 function fmtTime(t){if(!t)return"";var d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 function refreshUI(){
   var s=getSession(),m=getMeta();
@@ -1258,10 +1276,12 @@ function refreshUI(){
     statusEl.textContent="未登录。登录后生词本、语法本、进度和设置会在电脑和手机之间自动同步。";}
 }
 function setMsg(t){msgEl.textContent=t||""}
-btn.onclick=function(e){e.stopPropagation();var open=menu.classList.toggle("hidden");btn.setAttribute("aria-expanded",String(!open));refreshUI()};
+function closeCloud(){menu.classList.add("hidden");overlay.classList.add("hidden");btn.setAttribute("aria-expanded","false")}
+function openCloud(){var am=document.getElementById("ankiMenu");if(am)am.classList.add("hidden");menu.classList.remove("hidden");overlay.classList.remove("hidden");btn.setAttribute("aria-expanded","true");refreshUI()}
+btn.onclick=function(e){e.stopPropagation();if(menu.classList.contains("hidden"))openCloud();else closeCloud()};
 menu.onclick=function(e){e.stopPropagation()};
-document.addEventListener("click",function(){menu.classList.add("hidden");btn.setAttribute("aria-expanded","false")});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){menu.classList.add("hidden");btn.setAttribute("aria-expanded","false")}});
+overlay.onclick=function(){closeCloud()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeCloud()});
 
 /* ---- Supabase REST ---- */
 function sbFetch(path,opts){
@@ -1418,18 +1438,18 @@ document.addEventListener("visibilitychange",function(){
 /* ---- 登录/注册/退出 ---- */
 function busy(on){
   ["cloudLogin","cloudSignup","cloudSyncNow","cloudLogout"].forEach(function(id){
-    var el=wrap.querySelector("#"+id);if(el)el.disabled=on});
+    var el=menu.querySelector("#"+id);if(el)el.disabled=on});
 }
-wrap.querySelector("#cloudLogin").onclick=function(){
-  var email=wrap.querySelector("#cloudEmail").value.trim(),pass=wrap.querySelector("#cloudPass").value;
+menu.querySelector("#cloudLogin").onclick=function(){
+  var email=menu.querySelector("#cloudEmail").value.trim(),pass=menu.querySelector("#cloudPass").value;
   if(!email||!pass){setMsg("先填邮箱和密码。");return}
   busy(true);setMsg("登录中…");
   sbFetch("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:email,password:pass})})
     .then(function(j){saveAuth(j);busy(false);refreshUI();setMsg("登录成功，正在同步…");return syncNow(true)})
     .catch(function(e){busy(false);setMsg(friendlyErr(e))});
 };
-wrap.querySelector("#cloudSignup").onclick=function(){
-  var email=wrap.querySelector("#cloudEmail").value.trim(),pass=wrap.querySelector("#cloudPass").value;
+menu.querySelector("#cloudSignup").onclick=function(){
+  var email=menu.querySelector("#cloudEmail").value.trim(),pass=menu.querySelector("#cloudPass").value;
   if(!email||!pass){setMsg("先填邮箱和密码。");return}
   if(pass.length<6){setMsg("密码至少 6 位。");return}
   busy(true);setMsg("注册中…");
@@ -1441,13 +1461,13 @@ wrap.querySelector("#cloudSignup").onclick=function(){
     })
     .catch(function(e){busy(false);setMsg(friendlyErr(e))});
 };
-wrap.querySelector("#cloudLogout").onclick=function(){
+menu.querySelector("#cloudLogout").onclick=function(){
   var s=getSession();busy(true);
   var done=function(){setSession(null);busy(false);refreshUI();setMsg("已退出登录，本机数据保留，照常本地使用。")};
   if(s&&s.access_token)sbFetch("/auth/v1/logout",{method:"POST",headers:authHeaders(s)}).then(done).catch(done);
   else done();
 };
-wrap.querySelector("#cloudSyncNow").onclick=function(){setMsg("同步中…");syncNow(true)};
+menu.querySelector("#cloudSyncNow").onclick=function(){setMsg("同步中…");syncNow(true)};
 
 /* 打开页面：已登录则先拉云端合并再上传 */
 refreshUI();
