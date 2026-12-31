@@ -1034,7 +1034,7 @@ function vExample(v){
  try{for(const vid of VIDEOS){for(const l of vid.lines){if((l.words||[]).some(w=>w.word===v.word&&w.meaning===v.meaning)){out={kor:l.korean,chi:l.chinese,cat:vid.category||""};break}}if(out)break}}catch(e){}
  vExCache[k]=out;return out;
 }
-/* browser-tts-v26: 生词读音用浏览器韩语朗读，即时播放；默认慢速 0.7，可切正常。 */
+/* browser-tts-v26: 生词读音用浏览器韩语朗读，即时播放；默认慢速 0.78 清晰自然，可切正常；优先系统最地道 ko-KR 语音。 */
 var ttsRateMode="slow";
 try{var _tr=localStorage.getItem("riize_tts_rate");if(_tr==="normal"||_tr==="slow")ttsRateMode=_tr}catch(e){}
 function ttsRateRender(){
@@ -1043,14 +1043,36 @@ function ttsRateRender(){
  for(var i=0;i<btns.length;i++){var b=btns[i];var on=b.getAttribute("data-rate")===ttsRateMode;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");
   b.onclick=function(){ttsRateMode=this.getAttribute("data-rate")==="normal"?"normal":"slow";try{localStorage.setItem("riize_tts_rate",ttsRateMode)}catch(e){}ttsRateRender()};}
 }
+function ttsBestKoreanVoice(){
+ try{
+  const vs=(speechSynthesis.getVoices()||[]).filter(x=>x.lang&&x.lang.toLowerCase().indexOf("ko")===0);
+  if(!vs.length)return null;
+  function score(v){
+   const n=(v.name||"").toLowerCase();let sc=0;
+   if((v.lang||"").toLowerCase()==="ko-kr")sc+=40;
+   if(n.indexOf("google")>=0)sc+=50;                 /* Google 한국어 通常最自然 */
+   if(n.indexOf("microsoft")>=0)sc+=45;              /* Microsoft Heami/InJoon/SunHi 等 */
+   if(/yuna|heami|injoon|sunhi|seoyeon|jimin|hyuna/.test(n))sc+=30;
+   if(n.indexOf("natural")>=0||n.indexOf("neural")>=0)sc+=25;
+   if(v.localService)sc+=8;
+   if(v.default)sc+=4;
+   return sc;
+  }
+  vs.sort((a,b)=>score(b)-score(a));
+  return vs[0];
+ }catch(e){return null}
+}
+try{if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices()}}}catch(e){}
 function vSpeak(word,btn){
  if(!word)return;
  try{
   if(!window.speechSynthesis){status("这个浏览器不支持朗读，换 Chrome 试试");return}
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(word);u.lang="ko-KR";u.rate=ttsRateMode==="normal"?0.95:0.7;
-  const vs=speechSynthesis.getVoices()||[];const kv=vs.find(x=>x.lang&&x.lang.toLowerCase().indexOf("ko")===0);
-  if(kv)u.voice=kv;
+  /* 多词短语在词间加轻微停顿，单字词保持自然连读 */
+  const text=String(word).trim().replace(/\s+/g,", ");
+  const u=new SpeechSynthesisUtterance(text);u.lang="ko-KR";
+  u.rate=ttsRateMode==="normal"?0.95:0.78;u.pitch=1;u.volume=1;
+  const kv=ttsBestKoreanVoice();if(kv)u.voice=kv;
   speechSynthesis.speak(u);
  }catch(e){status("朗读没成功，再点一次试试")}
 }
