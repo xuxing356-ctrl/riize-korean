@@ -544,6 +544,34 @@ a.vcard .cover{display:block;position:relative}
 .vr-done .big{font-size:26px;font-weight:900;color:#26384c;margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){.vr-card{transition:none}.vr-bar i{transition:none}}
 </style>
+
+<style>/* password-gate-v23 + fish-tts-v23 */
+html.gate-locked body{overflow:hidden}
+html.gate-locked body>*:not(#pwGate){visibility:hidden!important}
+#pwGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(rgba(255,255,255,.75) 2.4px,transparent 3px),linear-gradient(180deg,#c9d9ea 0,#e6eff7 45%,#f7fbfe 100%);background-size:30px 30px,100% 100%}
+#pwGate.hidden{display:none!important}
+.pw-card{width:min(360px,100%);text-align:center;padding:30px 26px 26px;border-radius:26px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px) saturate(1.15);border:1px solid rgba(255,255,255,.85);box-shadow:0 18px 44px rgba(95,127,166,.24)}
+.pw-card img{width:104px;height:auto;display:block;margin:0 auto 6px;animation:pwFloat 3.2s ease-in-out infinite}
+@keyframes pwFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.pw-card img{animation:none}}
+.pw-title{font-size:19px;font-weight:900;color:#2f4359;margin:4px 0 2px}
+.pw-sub{font-size:12.5px;color:#5f7fa6;margin-bottom:18px;letter-spacing:.06em}
+.pw-card input{width:100%;box-sizing:border-box;text-align:center;font-size:20px;letter-spacing:.35em;padding:13px 10px 13px 18px;border-radius:16px;border:1.5px solid rgba(125,159,196,.45);background:rgba(255,255,255,.85);color:#2f4359;outline:none}
+.pw-card input:focus{border-color:#7d9fc4;box-shadow:0 0 0 4px rgba(125,159,196,.18)}
+.pw-card button{width:100%;margin-top:12px;padding:13px;border-radius:16px;border:0;background:#5f7fa6;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+.pw-card button:active{transform:scale(.98)}
+.pw-err{min-height:20px;margin-top:10px;font-size:13px;color:#c05a3c;font-weight:700}
+.pw-shake{animation:pwShake .4s ease}
+@keyframes pwShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+</style>
+<script>/* password-gate-v23: 只存 SHA-256 哈希，不存明文 */
+(function(){
+var H="f56122d45415cb8c60541a782a7e5a415affd8ab7d0363561ed7ee015eb816f7";
+try{if(localStorage.getItem("riize_gate")===H){window.__riizeGateOpen=true;return}}catch(e){}
+document.documentElement.className+=" gate-locked";
+window.__riizeGateHash=H;
+})();
+</script>
 </head>
 <body>
 <header>
@@ -565,6 +593,74 @@ a.vcard .cover{display:block;position:relative}
 </div>
 </div>
 </header>
+<div id="pwGate" class="hidden" role="dialog" aria-modal="true" aria-label="输入密码">
+ <form class="pw-card" id="pwForm">
+  <img id="pwDuck" alt="豆兵">
+  <div class="pw-title">💙 RIIZE 物料字幕学习</div>
+  <div class="pw-sub">绵绵用力 久久为功 💙</div>
+  <input id="pwInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="······" aria-label="密码">
+  <button type="submit">进入</button>
+  <div class="pw-err" id="pwErr"></div>
+ </form>
+</div>
+<script>/* password-gate-v23 */
+(function(){
+if(window.__riizeGateOpen)return;
+var H=window.__riizeGateHash;
+function sha256(ascii){
+ function rr(v,a){return (v>>>a)|(v<<(32-a))}
+ var mp=Math.pow,mw=mp(2,32),i,j,result="";
+ var words=[],ab=ascii.length*8;
+ var hash=sha256.h=sha256.h||[],k=sha256.k=sha256.k||[];
+ var pc=k.length,isC={};
+ for(var c=2;pc<64;c++){if(!isC[c]){for(i=0;i<313;i+=c)isC[i]=c;hash[pc]=(mp(c,.5)*mw)|0;k[pc++]=(mp(c,1/3)*mw)|0}}
+ ascii+="\x80";
+ while(ascii.length%64-56)ascii+="\x00";
+ for(i=0;i<ascii.length;i++){j=ascii.charCodeAt(i);if(j>>8)return "";words[i>>2]|=j<<((3-i)%4)*8}
+ words[words.length]=(ab/mw)|0;words[words.length]=ab;
+ for(j=0;j<words.length;){
+  var w=words.slice(j,j+=16),oh=hash;hash=hash.slice(0,8);
+  for(i=0;i<64;i++){
+   var w15=w[i-15],w2=w[i-2];
+   var a=hash[0],e=hash[4];
+   var t1=hash[7]
+    +(rr(e,6)^rr(e,11)^rr(e,25))
+    +((e&hash[5])^((~e)&hash[6]))
+    +k[i]
+    +(w[i]=(i<16)?w[i]:(w[i-16]
+      +(rr(w15,7)^rr(w15,18)^(w15>>>3))
+      +w[i-7]
+      +(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+   var t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+   hash=[(t1+t2)|0].concat(hash);hash[4]=(hash[4]+t1)|0;
+  }
+  for(i=0;i<8;i++)hash[i]=(hash[i]+oh[i])|0;
+ }
+ for(i=0;i<8;i++){for(j=3;j+1;j--){var b=(hash[i]>>(j*8))&255;result+=((b<16)?"0":"")+b.toString(16)}}
+ return result;
+}
+var gate=document.getElementById("pwGate");
+try{var dd=document.querySelector(".ddol");if(dd)document.getElementById("pwDuck").src=dd.src}catch(e){}
+gate.className="";
+setTimeout(function(){try{document.getElementById("pwInput").focus()}catch(e){}},80);
+document.getElementById("pwForm").onsubmit=function(ev){
+ ev.preventDefault();
+ var v=document.getElementById("pwInput").value||"";
+ if(sha256(v)===H){
+  try{localStorage.setItem("riize_gate",H)}catch(e){}
+  document.documentElement.className=document.documentElement.className.replace(/\s*gate-locked/g,"");
+  gate.className="hidden";window.__riizeGateOpen=true;
+ }else{
+  document.getElementById("pwErr").textContent="密码不对，再试一次 💙";
+  var card=document.getElementById("pwForm");card.className="pw-card pw-shake";
+  setTimeout(function(){card.className="pw-card"},450);
+  document.getElementById("pwInput").value="";
+ }
+ return false;
+};
+})();
+</script>
+
 <section id="homeView"><!-- home-v3-categories -->
 <div class="bento" id="bento"></div>
 <div class="libhead"><h2>物料库</h2><span id="libCount"></span></div>
@@ -933,7 +1029,12 @@ function vExample(v){
  try{for(const vid of VIDEOS){for(const l of vid.lines){if((l.words||[]).some(w=>w.word===v.word&&w.meaning===v.meaning)){out={kor:l.korean,chi:l.chinese,cat:vid.category||""};break}}if(out)break}}catch(e){}
  vExCache[k]=out;return out;
 }
-function vSpeak(word){
+/* fish-tts-v23: 优先 Fish Audio（经 Supabase Edge Function 代理），失败回退浏览器朗读 */
+var FISH_TTS_URL="https://bidfhpsgsciaglcutsqv.supabase.co/functions/v1/fish-tts";
+var FISH_REF="bb68283a3c4b4510860e912eaa18ea55";
+var FISH_KEY="sb_publishable_00pYrlZqgfPY5Aw7kChSSg_oB2PPf7Z";
+var fishCache={},fishAudio=null,fishSeq=0;
+function vSpeakBrowser(word){
  try{
   if(!window.speechSynthesis){status("这个浏览器不支持朗读，换 Chrome 试试");return}
   speechSynthesis.cancel();
@@ -942,6 +1043,29 @@ function vSpeak(word){
   if(kv)u.voice=kv;
   speechSynthesis.speak(u);
  }catch(e){status("朗读没成功，再点一次试试")}
+}
+function vSpeak(word){
+ if(!word)return;
+ var seq=++fishSeq;
+ try{if(fishAudio){fishAudio.pause();fishAudio=null}}catch(e){}
+ try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+ function playUrl(url){
+  if(seq!==fishSeq)return;
+  try{fishAudio=new Audio(url);var pr=fishAudio.play();if(pr&&pr.catch)pr.catch(function(){vSpeakBrowser(word)})}
+  catch(e){vSpeakBrowser(word)}
+ }
+ if(fishCache[word]){playUrl(fishCache[word]);return}
+ if(!window.fetch||!window.URL||!URL.createObjectURL){vSpeakBrowser(word);return}
+ var done=false;
+ var timer=setTimeout(function(){if(!done){done=true;vSpeakBrowser(word)}},9000);
+ fetch(FISH_TTS_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":FISH_KEY,"Authorization":"Bearer "+FISH_KEY},body:JSON.stringify({text:word,reference_id:FISH_REF})})
+ .then(function(r){if(!r.ok)throw new Error("fish "+r.status);return r.blob()})
+ .then(function(b){
+   if(done)return;done=true;clearTimeout(timer);
+   if(!b||b.size<200)throw new Error("empty audio");
+   var url=URL.createObjectURL(b);fishCache[word]=url;playUrl(url);
+ })
+ .catch(function(){if(!done){done=true;clearTimeout(timer);vSpeakBrowser(word)}});
 }
 function vMark(known){
  if(vPos>=vDeck.length)return;
