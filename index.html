@@ -352,6 +352,33 @@ header{position:relative;overflow:visible;padding-right:104px}
 .bento .bcard,.vcard{background:rgba(255,255,255,.62);backdrop-filter:blur(12px) saturate(1.12);-webkit-backdrop-filter:blur(12px) saturate(1.12)}
 .homefoot{position:relative}
 .homefoot .ddol-mini{width:44px;height:auto;vertical-align:-14px;margin-right:6px;filter:drop-shadow(0 4px 8px rgba(95,127,166,.22))}
+
+/* palette-v9-restrained: mist-blue base, only cream-yellow + a touch of pale coral, sparse uneven polka */
+:root{--cream:#e8c87e;--coral:#d98a72}
+header{background-image:
+ radial-gradient(rgba(255,255,255,.55) 1.8px,transparent 2.3px),
+ radial-gradient(rgba(125,159,196,.26) 1.1px,transparent 1.6px),
+ radial-gradient(rgba(255,255,255,.34) 2.7px,transparent 3.3px),
+ radial-gradient(circle,transparent 2.1px,rgba(125,159,196,.20) 2.6px,transparent 3.2px),
+ radial-gradient(rgba(232,200,126,.50) 1.6px,transparent 2.1px),
+ radial-gradient(rgba(217,138,114,.34) 1.3px,transparent 1.8px),
+ linear-gradient(135deg,rgba(255,255,255,.42),rgba(255,255,255,.05));
+ background-size:46px 38px,34px 52px,82px 66px,96px 78px,124px 92px,168px 118px,100% 100%;
+ background-position:0 0,15px 10px,34px 19px,61px 7px,24px 31px,92px 44px,0 0}
+body::before{background:
+ radial-gradient(560px 380px at 12% -6%,rgba(169,194,220,.50),transparent 65%),
+ radial-gradient(520px 340px at 94% 4%,rgba(244,222,170,.26),transparent 65%),
+ radial-gradient(520px 520px at 78% 88%,rgba(221,232,242,.60),transparent 65%),
+ radial-gradient(rgba(125,159,196,.14) 1.6px,transparent 2.1px);
+ background-size:auto,auto,auto,30px 30px}
+.b-continue::after{background-image:radial-gradient(rgba(255,255,255,.85) 2.2px,transparent 2.8px),radial-gradient(rgba(232,200,126,.55) 1.5px,transparent 2px);background-size:26px 22px,64px 52px;background-position:0 0,18px 12px}
+.cats button{position:relative}
+.cats button.on::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--cream);transform:translateX(-50%)}
+.b-daily .blabel::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cream);margin-right:7px;vertical-align:1px}
+.bbar i{background:linear-gradient(90deg,var(--blue),#a8c3dc 82%,var(--cream))}
+#seek{background:linear-gradient(90deg,#6fa8b8,#7d9fc4 calc(var(--fill,0%)*.88),var(--cream) var(--fill,0%),#dde6ef var(--fill,0%))}
+.line.active .ts{color:var(--coral)}
+.learn-badge::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--cream);margin-right:6px;vertical-align:2px}
 </style>
 
 </head>
