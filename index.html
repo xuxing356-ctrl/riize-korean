@@ -504,6 +504,46 @@ a.vcard .cover{display:block;position:relative}
 @media(max-width:640px){.vgrid{grid-template-columns:minmax(0,1fr)}#homeView,.vcard,.bcard{animation:none!important;opacity:1!important;transform:none!important}}
 </style>
 
+
+<style>/* smooth-follow-v22 + vocab-review-v22 */
+@media(max-width:919px){
+ .line{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 2px 8px rgba(95,127,166,.08);transition:none!important}
+ .line.active{box-shadow:inset 4px 0 0 #5f7fa6,0 3px 10px rgba(95,127,166,.16)}
+ #fallbackLearn .fb-line{box-shadow:0 2px 8px rgba(95,127,166,.07)}
+ #fallbackLearn .fb-line.active{box-shadow:inset 4px 0 0 #5f7fa6,0 3px 10px rgba(95,127,166,.15)}
+ .player-wrap{will-change:auto}
+}
+#vocabView.reviewing #vocabList,#vocabView.reviewing .anki-msg{display:none!important}
+.vr-wrap{max-width:640px;margin:14px auto 6px}
+.vr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.vr-top .vr-count{font-size:13px;font-weight:800;color:var(--blue2);margin-right:auto;font-variant-numeric:tabular-nums}
+.vr-top button{padding:7px 13px;font-size:12.5px;font-weight:700}
+.vr-top button.on{background:#33475e;color:#fff;border-color:#33475e}
+.vr-bar{height:6px;border-radius:99px;background:rgba(125,159,196,.18);overflow:hidden;margin:0 0 14px}
+.vr-bar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#7d9fc4,#5f7fa6);transform-origin:0 50%;transform:scaleX(0);transition:transform .35s ease}
+.vr-scene{perspective:1200px;-webkit-perspective:1200px}
+.vr-card{position:relative;height:min(54vh,440px);min-height:330px;cursor:pointer;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.25,1);will-change:transform}
+.vr-card.flipped{transform:rotateY(180deg)}
+.vr-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:28px 24px;border-radius:26px;border:1px solid rgba(255,255,255,.85);background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(221,232,242,.78));box-shadow:0 14px 36px rgba(95,127,166,.18);backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:auto}
+.vr-back{transform:rotateY(180deg);justify-content:flex-start;padding-top:34px}
+.vr-word{font-size:clamp(40px,11vw,64px);line-height:1.15;font-weight:900;color:#26384c;letter-spacing:.01em;word-break:keep-all}
+.vr-hint{font-size:12.5px;color:var(--mut);letter-spacing:.14em}
+.vr-speak{width:52px;height:52px;border-radius:50%;font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;background:#33475e;color:#fff;border-color:#33475e;box-shadow:0 8px 20px rgba(51,71,94,.25)}
+.vr-speak:active{transform:scale(.94)}
+.vr-rom{font-size:17px;color:#7d9fc4;font-weight:700}
+.vr-mean{font-size:clamp(24px,6vw,34px);font-weight:900;color:#26384c;line-height:1.3}
+.vr-pos{font-size:13px;color:var(--mut);background:rgba(125,159,196,.14);padding:3px 12px;border-radius:99px}
+.vr-ex{margin-top:8px;padding:13px 16px;border-radius:16px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.8);font-size:14.5px;line-height:1.65;color:#33475e;max-width:100%}
+.vr-ex small{display:block;color:#7c8ea3;font-size:12.5px;margin-top:3px}
+.vr-ctrl{display:flex;gap:9px;margin-top:14px}
+.vr-ctrl button{flex:1;padding:13px 4px;font-size:14.5px;font-weight:800;border-radius:16px}
+.vr-ctrl .vr-no{background:rgba(217,138,114,.16);border-color:rgba(217,138,114,.45);color:#b05a3c}
+.vr-ctrl .vr-yes{background:#5f7fa6;border-color:#5f7fa6;color:#fff}
+.vr-ctrl button:disabled{opacity:.38}
+.vr-done{text-align:center;padding:44px 20px;border-radius:26px;background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(221,232,242,.78));border:1px solid rgba(255,255,255,.85)}
+.vr-done .big{font-size:26px;font-weight:900;color:#26384c;margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){.vr-card{transition:none}.vr-bar i{transition:none}}
+</style>
 </head>
 <body>
 <header>
@@ -537,7 +577,7 @@ a.vcard .cover{display:block;position:relative}
 <div class="book-head"><div class="blabel">VOCAB · 独立页面</div><button id="vocabBackHome">← 首页</button><h2>生词本</h2><span class="book-count" id="vocabPageCount"></span></div>
 <div class="card panel book-card">
 <div style="color:var(--mut);font-size:12.5px;line-height:1.6">收藏的生词都在这个独立页面里复习，不混进播放页。</div>
-<div class="book-actions" style="margin-top:10px"><button id="vFlashBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 6V5a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-1"/></svg>抽卡复习</button><button class="anki-small-btn" id="ankiSyncVocab" title="同步生词到 Anki"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Anki</button><button class="anki-small-btn" id="ankiExportVocab" title="导出 TSV">TSV</button></div>
+<div class="book-actions" style="margin-top:10px"><button id="vFlashBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 6V5a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-1"/></svg>复习生词</button><button class="anki-small-btn" id="ankiSyncVocab" title="同步生词到 Anki"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Anki</button><button class="anki-small-btn" id="ankiExportVocab" title="导出 TSV">TSV</button></div>
 <div class="anki-msg" id="ankiMsgVocab"></div>
 <div id="vFlashArea" class="hidden"></div>
 <div id="vocabList"></div>
@@ -624,7 +664,7 @@ a.vcard .cover{display:block;position:relative}
 #fallbackLearn .fb-word{display:inline-block;background:rgba(221,232,242,.75);border-radius:999px;padding:4px 6px 4px 10px;margin:0 6px 6px 0;font-size:12.5px;color:#26384c}
 #fallbackLearn .fb-word button{border:0;background:transparent;color:#e0a63c;font-size:15px;padding:0 2px;vertical-align:-2px}
 #fallbackLearn .fb-note{font-size:12px;color:#8a9bb0;text-align:center;margin:8px 0}
-/* mobile-follow-v21: 卡拉OK补位/吸顶/强高亮/底部留白只限手机端(≤919px)，电脑端保持原样 */
+/* mobile-follow-v22-smooth: 卡拉OK补位/吸顶/强高亮/底部留白只限手机端(≤919px)，电脑端保持原样 */
 @media(max-width:919px){.player-wrap{position:sticky!important;top:6px;z-index:20}#list{padding-bottom:46vh}.line.active{border-color:#5f7fa6;box-shadow:inset 4px 0 0 #5f7fa6,0 10px 26px rgba(95,127,166,.28)}#fallbackLearn .fb-vid{position:sticky;top:6px;z-index:15;box-shadow:0 6px 20px rgba(23,37,84,.25)}#fallbackLearn #fbList{padding-bottom:46vh}#fallbackLearn .fb-line.active{border-color:#5f7fa6;box-shadow:inset 4px 0 0 #5f7fa6,0 10px 26px rgba(95,127,166,.28)}}
 </style>
 <footer id="playbar" class="hidden"><!-- playbar-screenshot-style -->
@@ -876,24 +916,100 @@ const RATES=[0.5,0.75,1,1.25,1.5];
 function status(t){$("status").textContent=t}
 function saveVocab(){localStorage.setItem("riize_vocab",JSON.stringify(vocab));$("vocabCount").textContent=vocab.length?"("+vocab.length+")":"";if($("bVocabNum"))$("bVocabNum").innerHTML=vocab.length+"<small> 个词</small>";renderVocab()}
 let vFlashIdx=-1,vFlashFlip=false;
+let vDeck=[],vPos=0,vOnlyUnknown=false,vKnownN=0,vUnknownN=0;
+let vUnknown=[];try{vUnknown=JSON.parse(localStorage.getItem("riize_vocab_unknown")||"[]")}catch(e){vUnknown=[]}if(!Array.isArray(vUnknown))vUnknown=[];
+function vKey(v){return (v.word||"")+"|"+(v.romanization||"")+"|"+(v.meaning||"")}
+function vSaveUnknown(){try{localStorage.setItem("riize_vocab_unknown",JSON.stringify(vUnknown))}catch(e){}}
+function vIsUnknown(v){return vUnknown.indexOf(vKey(v))>=0}
+function vBuildDeck(shuffle){
+ const idx=vocab.map((v,i)=>i).filter(i=>!vOnlyUnknown||vIsUnknown(vocab[i]));
+ if(shuffle){for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=idx[i];idx[i]=idx[j];idx[j]=t}}
+ vDeck=idx;vPos=0;vFlashFlip=false;vKnownN=0;vUnknownN=0;
+}
+const vExCache={};
+function vExample(v){
+ const k=vKey(v);if(k in vExCache)return vExCache[k];
+ let out=null;
+ try{for(const vid of VIDEOS){for(const l of vid.lines){if((l.words||[]).some(w=>w.word===v.word&&w.meaning===v.meaning)){out={kor:l.korean,chi:l.chinese,cat:vid.category||""};break}}if(out)break}}catch(e){}
+ vExCache[k]=out;return out;
+}
+function vSpeak(word){
+ try{
+  if(!window.speechSynthesis){status("这个浏览器不支持朗读，换 Chrome 试试");return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(word);u.lang="ko-KR";u.rate=0.82;
+  const vs=speechSynthesis.getVoices()||[];const kv=vs.find(x=>x.lang&&x.lang.toLowerCase().indexOf("ko")===0);
+  if(kv)u.voice=kv;
+  speechSynthesis.speak(u);
+ }catch(e){status("朗读没成功，再点一次试试")}
+}
+function vMark(known){
+ if(vPos>=vDeck.length)return;
+ const v=vocab[vDeck[vPos]],k=vKey(v),at=vUnknown.indexOf(k);
+ if(known){if(at>=0)vUnknown.splice(at,1);vKnownN++}
+ else{if(at<0)vUnknown.push(k);vUnknownN++}
+ vSaveUnknown();vPos++;vFlashFlip=false;renderVFlash();
+}
 function renderVFlash(){
  const area=$("vFlashArea");if(!area||area.classList.contains("hidden"))return;
- if(!vocab.length){area.innerHTML='<div class="g-flash"><div class="gf-hint">生词本还是空的，先去收藏几个词吧 💙</div></div>';return}
- if(vFlashIdx<0||vFlashIdx>=vocab.length)vFlashIdx=Math.floor(Math.random()*vocab.length);
- const v=vocab[vFlashIdx];
- area.innerHTML=`<div class="g-flash" id="vFlashCard">
-  <div class="gf-hint">生词抽卡 · ${vFlashIdx+1} / ${vocab.length} · 点卡片${vFlashFlip?"收起":"翻面"}</div>
-  <div class="gf-title">${esc(v.word)}</div>
-  ${vFlashFlip?`<div class="gf-body" style="text-align:center"><div style="color:#7d9fc4">${esc(v.romanization)}</div><div style="font-size:16px;font-weight:700;margin-top:4px">${esc(v.meaning)}</div><div style="color:var(--mut);font-size:12.5px">${esc(v.pos)}</div></div>`:'<div class="gf-hint">想一想它是什么意思，再点卡片翻面</div>'}
- </div>
- <button id="vFlashNext" style="margin-top:10px">下一张 →</button>`;
- $("vFlashCard").onclick=()=>{vFlashFlip=!vFlashFlip;renderVFlash()};
- $("vFlashNext").onclick=()=>{vFlashIdx=(vFlashIdx+1)%vocab.length;vFlashFlip=false;renderVFlash()}}
+ $("vocabView").classList.add("reviewing");
+ if(!vocab.length){area.innerHTML='<div class="vr-wrap"><div class="vr-done"><div class="big">生词本还是空的</div><div style="color:var(--mut)">先去收藏几个词吧 💙</div></div></div>';return}
+ if(!vDeck.length&&vPos===0)vBuildDeck(false);
+ const total=vDeck.length;
+ const top='<div class="vr-top"><span class="vr-count">'+(total?Math.min(vPos+1,total)+" / "+total:"0 / 0")+(vOnlyUnknown?" · 只看不认识":"")+'</span>'
+  +'<button id="vrShuffle" type="button">洗牌</button>'
+  +'<button id="vrOnly" type="button" class="'+(vOnlyUnknown?"on":"")+'">只复习不认识（'+vocab.filter(vIsUnknown).length+'）</button>'
+  +'<button id="vrExit" type="button">退出复习</button></div>'
+  +'<div class="vr-bar"><i style="transform:scaleX('+(total?vPos/total:0)+')"></i></div>';
+ if(!total){area.innerHTML='<div class="vr-wrap">'+top+'<div class="vr-done"><div class="big">没有不认识的词 🎉</div><div style="color:var(--mut)">点上面取消「只复习不认识」，可以过全部生词。</div></div></div>';vBindTop();return}
+ if(vPos>=total){area.innerHTML='<div class="vr-wrap">'+top+'<div class="vr-done"><div class="big">过完啦 💙</div><div style="color:var(--mut);line-height:1.7">认识 '+vKnownN+' 个 · 不认识 '+vUnknownN+' 个<br>'+(vUnknownN?"不认识的已经记下来，点「只复习不认识」再过一遍。":"全部认识，太棒了！")+'</div><div style="margin-top:16px;display:flex;gap:9px;justify-content:center;flex-wrap:wrap"><button id="vrAgain" type="button" style="padding:11px 20px;font-weight:800">再过一遍</button>'+(vUnknownN?'<button id="vrAgainUnknown" type="button" style="padding:11px 20px;font-weight:800">只过不认识的</button>':"")+'</div></div></div>';
+  vBindTop();
+  const ag=$("vrAgain");if(ag)ag.onclick=()=>{vOnlyUnknown=false;vBuildDeck(true);renderVFlash()};
+  const au=$("vrAgainUnknown");if(au)au.onclick=()=>{vOnlyUnknown=true;vBuildDeck(true);renderVFlash()};
+  return}
+ const v=vocab[vDeck[vPos]],ex=vExample(v);
+ area.innerHTML='<div class="vr-wrap">'+top
+  +'<div class="vr-scene"><div class="vr-card'+(vFlashFlip?" flipped":"")+'" id="vrCard" role="button" aria-label="点卡片翻面">'
+  +'<div class="vr-face vr-front"><div class="vr-hint">想一想它是什么意思</div><div class="vr-word">'+esc(v.word)+'</div>'
+  +'<button class="vr-speak" id="vrSpeakF" type="button" aria-label="播放读音">🔊</button><div class="vr-hint">点卡片翻面看含义</div></div>'
+  +'<div class="vr-face vr-back"><div class="vr-rom">'+esc(v.romanization||"")+'</div><div class="vr-mean">'+esc(v.meaning||"")+'</div>'
+  +(v.pos?'<span class="vr-pos">'+esc(v.pos)+'</span>':"")
+  +'<button class="vr-speak" id="vrSpeakB" type="button" aria-label="播放读音" style="width:44px;height:44px;font-size:19px">🔊</button>'
+  +(ex?'<div class="vr-ex">'+esc(ex.kor)+'<small>'+esc(ex.chi)+(ex.cat?" · "+esc(ex.cat):"")+'</small></div>':"")
+  +'<div class="vr-hint">点卡片翻回去</div></div>'
+  +'</div></div>'
+  +'<div class="vr-ctrl"><button id="vrPrev" type="button" '+(vPos===0?"disabled":"")+'>← 上一张</button>'
+  +'<button class="vr-no" id="vrNo" type="button">不认识</button>'
+  +'<button class="vr-yes" id="vrYes" type="button">认识 ✓</button>'
+  +'<button id="vrNext" type="button">下一张 →</button></div></div>';
+ vBindTop();
+ $("vrCard").onclick=()=>{vFlashFlip=!vFlashFlip;$("vrCard").classList.toggle("flipped",vFlashFlip)};
+ const sf=$("vrSpeakF"),sb=$("vrSpeakB");
+ if(sf)sf.onclick=e=>{e.stopPropagation();vSpeak(v.word)};
+ if(sb)sb.onclick=e=>{e.stopPropagation();vSpeak(v.word)};
+ $("vrPrev").onclick=()=>{if(vPos>0){vPos--;vFlashFlip=false;renderVFlash()}};
+ $("vrNext").onclick=()=>{vPos++;vFlashFlip=false;renderVFlash()};
+ $("vrNo").onclick=()=>vMark(false);
+ $("vrYes").onclick=()=>vMark(true);
+}
+function vBindTop(){
+ const sh=$("vrShuffle"),on=$("vrOnly"),ex=$("vrExit");
+ if(sh)sh.onclick=()=>{vBuildDeck(true);renderVFlash()};
+ if(on)on.onclick=()=>{vOnlyUnknown=!vOnlyUnknown;vBuildDeck(false);renderVFlash()};
+ if(ex)ex.onclick=()=>{$("vFlashArea").classList.add("hidden");$("vocabView").classList.remove("reviewing");renderVocab()};
+}
+document.addEventListener("keydown",e=>{
+ const area=$("vFlashArea");if(!area||area.classList.contains("hidden"))return;
+ if($("vocabView").classList.contains("hidden"))return;
+ if(e.key==="ArrowRight"){vPos=Math.min(vPos+1,vDeck.length);vFlashFlip=false;renderVFlash()}
+ else if(e.key==="ArrowLeft"&&vPos>0){vPos--;vFlashFlip=false;renderVFlash()}
+ else if(e.key===" "){e.preventDefault();vFlashFlip=!vFlashFlip;const c=$("vrCard");if(c)c.classList.toggle("flipped",vFlashFlip)}
+});
 function renderVocab(){
  if($("vocabPageCount"))$("vocabPageCount").textContent=vocab.length?"共 "+vocab.length+" 个词":"";
  $("vocabList").innerHTML=vocab.length?vocab.map((v,i)=>`<div class="vocab-item"><b>${esc(v.word)}</b><span style="color:#7d9fc4;font-size:12px">${esc(v.romanization)}</span><span>${esc(v.meaning)}</span><span style="color:var(--mut);font-size:12px">${esc(v.pos)}</span><button data-del="${i}" style="margin-left:auto;padding:2px 9px">删除</button></div>`).join(""):'<div style="color:var(--mut)">还没有生词。点开任意一句，点单词右边的 ☆ 收藏。</div>';
  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{vocab.splice(+b.dataset.del,1);saveVocab()});
- renderVFlash();
+ if(!$("vFlashArea").classList.contains("hidden"))renderVFlash();
 }
 let reports={};try{reports=JSON.parse(localStorage.getItem("riize_reports")||"{}")}catch(e){reports={}}if(!reports||typeof reports!=="object"||Array.isArray(reports))reports={}
 function korStacks(l){
@@ -942,18 +1058,27 @@ function setRate(r){rate=r;
  document.querySelectorAll("[data-rate]").forEach(b=>b.classList.toggle("on",parseFloat(b.dataset.rate)===r));
  document.querySelectorAll("[data-prate]").forEach(b=>b.classList.toggle("on",parseFloat(b.dataset.prate)===r));
  if(ready&&player.setPlaybackRate)player.setPlaybackRate(r);try{if(window.innerWidth<920&&cur>=0&&Date.now()>manualUntil)followLine($("line-"+cur),true)}catch(e){}}
-/* mobile-follow-v21: 手机端(≤919px)当前句始终补到吸顶视频正下方；电脑端字幕区内滚动、可见不滚、出界滚到上部1/3，保持原有跟随 */
-let followAnim=null,followTargetY=null;
+/* mobile-follow-v22-smooth: 手机端(≤919px)当前句始终补到吸顶视频正下方；电脑端字幕区内滚动、可见不滚、出界滚到上部1/3，保持原有跟随 */
+let followAnim=null,followTargetY=null,followFromY=0,followT0=0,followDur=0,followAnchor=null;
+function followStop(){if(followAnim){cancelAnimationFrame(followAnim);followAnim=null}}
 function smoothScrollWin(targetY){
  targetY=Math.max(0,Math.round(targetY));
- const startY=window.pageYOffset||document.documentElement.scrollTop||0,diff=targetY-startY;
- if(Math.abs(diff)<3){if(followAnim){clearInterval(followAnim);followAnim=null}followTargetY=targetY;return}
- if(followAnim&&followTargetY!==null&&Math.abs(followTargetY-targetY)<3)return;
- followTargetY=targetY;
- if(followAnim)clearInterval(followAnim);
- const t0=Date.now(),dur=Math.min(420,Math.max(220,Math.abs(diff)*0.9));
- followAnim=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/dur),e=1-Math.pow(1-k,3);window.scrollTo(0,startY+diff*e);if(k>=1){clearInterval(followAnim);followAnim=null;window.scrollTo(0,targetY)}},16);
+ const nowY=window.pageYOffset||document.documentElement.scrollTop||0;
+ if(Math.abs(targetY-nowY)<2){followStop();followTargetY=targetY;return}
+ if(followAnim&&followTargetY!==null&&Math.abs(followTargetY-targetY)<2)return; /* 同目标不重启,防抖 */
+ followFromY=nowY;followTargetY=targetY;followT0=(window.performance&&performance.now)?performance.now():Date.now();
+ followDur=Math.min(620,Math.max(340,Math.abs(targetY-nowY)*1.6)); /* 一句高度约500ms缓入缓出,丝滑不窜 */
+ if(followAnim)return; /* 已有rAF循环只换目标,无缝接续不卡顿 */
+ const step=function(now){
+  const k=Math.min(1,(now-followT0)/followDur);
+  const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2; /* easeInOutCubic */
+  window.scrollTo(0,followFromY+(followTargetY-followFromY)*e);
+  if(k<1){followAnim=requestAnimationFrame(step)}
+  else{followAnim=null;window.scrollTo(0,followTargetY)}
+ };
+ followAnim=requestAnimationFrame(step);
 }
+window.addEventListener("resize",function(){followAnchor=null},{passive:true});
 function followLine(el,force){
  if(!el||document.fullscreenElement||document.webkitFullscreenElement)return;
  try{
@@ -965,16 +1090,14 @@ function followLine(el,force){
    if("scrollBehavior" in document.documentElement.style){try{list.scrollTo({top:target,behavior:"smooth"});return}catch(e){}}
    list.scrollTop=target;return;
   }
-  const pw=document.querySelector(".player-wrap");
-  const anchor=(pw?pw.getBoundingClientRect().height:0)+16; /* sticky top:6 + 视频高 + 10px间距 = 视频正下方第一句 */
+  if(followAnchor===null){const pw=document.querySelector(".player-wrap");followAnchor=(pw?pw.getBoundingClientRect().height:0)+16} /* 缓存视频高,避免每句强制重排;resize时失效 */
+  const anchor=followAnchor;
   if(Math.abs(r.top-anchor)<3)return;
   smoothScrollWin(r.top+(window.pageYOffset||0)-anchor);
  }catch(e){try{el.scrollIntoView()}catch(e2){}}
 }
 function setActive(i,scroll){
- if(i===cur){updateFsOverlay(i);
-  if(window.innerWidth<920&&scroll&&i>=0&&Date.now()>manualUntil)followLine($("line-"+i),true);
-  return}
+ if(i===cur){return} /* 同句不重复跟随/读布局,切句时才滚一次 */
  cur=i;updateFsOverlay(i);
  document.querySelectorAll(".line.active").forEach(x=>x.classList.remove("active"));
  if(i>=0){const el=$("line-"+i);if(el)el.classList.add("active");
@@ -1004,13 +1127,13 @@ window.onYouTubeIframeAPIReady=function(){
    onError:e=>status("播放器出错（代码 "+e.data+"），可点右上「在 YouTube 打开」")}
  });
 };
-let tickN=0;
+let tickN=0,tickSec=-1;
 setInterval(()=>{
  if(!ready||!player.getCurrentTime)return;
  tickN++;
  const inFs=!!(document.fullscreenElement||document.webkitFullscreenElement);
  const t=player.getCurrentTime();
- if(!inFs){$("curT").textContent=fmt(t);
+ if(!inFs){const sec=Math.floor(t);if(sec!==tickSec){tickSec=sec;$("curT").textContent=fmt(t)}
   if(document.activeElement!==$("seek")){$("seek").value=t;updateSeekFill(t)}}
  if(tickN%10===0&&(!player.getVideoData||player.getVideoData().video_id===curVideo.youtubeId))localStorage.setItem(posKey(),String(t));
  const eff=t+cal;
@@ -1335,7 +1458,7 @@ window.addEventListener("riize-cloud-merged",()=>{try{
 $("backHome").onclick=goHome;
 $("vocabBackHome").onclick=goHome;
 $("grammarBackHome").onclick=goHome;
-$("vFlashBtn").onclick=()=>{const a=$("vFlashArea");a.classList.toggle("hidden");vFlashFlip=false;if(!a.classList.contains("hidden")){vFlashIdx=vocab.length?Math.floor(Math.random()*vocab.length):-1;renderVFlash()}};
+$("vFlashBtn").onclick=()=>{const a=$("vFlashArea");const open=a.classList.contains("hidden");a.classList.toggle("hidden",!open);$("vocabView").classList.toggle("reviewing",open);if(open){vBuildDeck(true);renderVFlash();try{a.scrollIntoView()}catch(e){}}else renderVocab()};
 try{routeFromHash();window.__riizeMainAlive=true}catch(e){try{renderHome()}catch(_){}}
 </script>
 
@@ -1347,7 +1470,7 @@ try{
 var SB_URL="https://bidfhpsgsciaglcutsqv.supabase.co";
 var SB_KEY="sb_publishable_00pYrlZqgfPY5Aw7kChSSg_oB2PPf7Z";
 var SES_KEY="riize_cloud_session", META_KEY="riize_cloud_meta";
-var SYNC_KEYS=["riize_vocab","riize_grammar_book","riize_last","riize_reports","riize_chi","riize_rom","riize_fs_pos","riize_fs_scale","riize_anki_sync","riize_pos","riize_cal"];
+var SYNC_KEYS=["riize_vocab","riize_vocab_unknown","riize_grammar_book","riize_last","riize_reports","riize_chi","riize_rom","riize_fs_pos","riize_fs_scale","riize_anki_sync","riize_pos","riize_cal"];
 function isSyncKey(k){return SYNC_KEYS.indexOf(k)>=0||k.indexOf("riize_pos_")===0||k.indexOf("riize_cal_")===0}
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSetRaw(k,v){try{origSet.call(localStorage,k,v)}catch(e){}}
@@ -1599,7 +1722,7 @@ var VIDS=[
 ];
 var CATS=["全部","物料","团综","直播"],cur="全部";
 var fbActive=false,fbVideo=null,showChi=true,showRom=true,checkTimer=null;
-var fbCur=-1,fbManualUntil=0,fbApiReady=false,fbAnim=null,fbTargetY=null; /* mobile-follow-v21: 兜底卡拉OK只限手机端 */
+var fbCur=-1,fbPrevIdx=-2,fbManualUntil=0,fbApiReady=false,fbAnim=null,fbTargetY=null; /* mobile-follow-v22-smooth: 兜底卡拉OK只限手机端 */
 function findVid(id){for(var i=0;i<VIDS.length;i++)if(VIDS[i].id===id)return VIDS[i];return null}
 function count(key){try{var a=JSON.parse(lsGet(key)||"[]");return a&&a.length?a.length:0}catch(e){return 0}}
 function fmt(sec){sec=Math.max(0,Math.floor(sec||0));var m=Math.floor(sec/60),ss=sec%60;return m+":"+(ss<10?"0":"")+ss}
@@ -1711,27 +1834,36 @@ function renderLearnFb(v,jump){
  lsSet("riize_last",v.id);
  return true;
 }
-/* mobile-follow-v21: 兜底版手机端250ms轮询卡拉OK补位；电脑端仅出界时居中滚动,不乱改 */
+/* mobile-follow-v22-smooth: 兜底版手机端250ms轮询卡拉OK补位；电脑端仅出界时居中滚动,不乱改 */
 function fbCmd(func,args){
  var fr=$("fbPlayer");if(!fr||!fr.contentWindow)return;
  try{fr.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:args||[],id:"fbPlayer"}),"https://www.youtube.com")}catch(e){}
 }
+var fbFromY=0,fbT0=0,fbDur=0,fbAnchor=null;
 function fbSmoothTo(targetY){
  targetY=Math.max(0,Math.round(targetY));
- var startY=window.pageYOffset||document.documentElement.scrollTop||0,diff=targetY-startY;
- if(Math.abs(diff)<3){if(fbAnim){clearInterval(fbAnim);fbAnim=null}fbTargetY=targetY;return}
- if(fbAnim&&fbTargetY!==null&&Math.abs(fbTargetY-targetY)<3)return;
- fbTargetY=targetY;
- if(fbAnim)clearInterval(fbAnim);
- var t0=Date.now(),dur=Math.min(420,Math.max(220,Math.abs(diff)*0.9));
- fbAnim=setInterval(function(){var k=Math.min(1,(Date.now()-t0)/dur),e=1-Math.pow(1-k,3);window.scrollTo(0,startY+diff*e);if(k>=1){clearInterval(fbAnim);fbAnim=null;window.scrollTo(0,targetY)}},16);
+ var nowY=window.pageYOffset||document.documentElement.scrollTop||0;
+ if(Math.abs(targetY-nowY)<2){if(fbAnim){cancelAnimationFrame(fbAnim);fbAnim=null}fbTargetY=targetY;return}
+ if(fbAnim&&fbTargetY!==null&&Math.abs(fbTargetY-targetY)<2)return;
+ fbFromY=nowY;fbTargetY=targetY;fbT0=(window.performance&&performance.now)?performance.now():Date.now();
+ fbDur=Math.min(620,Math.max(340,Math.abs(targetY-nowY)*1.6));
+ if(fbAnim)return;
+ var step=function(now){
+  var k=Math.min(1,(now-fbT0)/fbDur);
+  var e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+  window.scrollTo(0,fbFromY+(fbTargetY-fbFromY)*e);
+  if(k<1){fbAnim=requestAnimationFrame(step)}
+  else{fbAnim=null;window.scrollTo(0,fbTargetY)}
+ };
+ fbAnim=requestAnimationFrame(step);
 }
+try{window.addEventListener("resize",function(){fbAnchor=null},{passive:true})}catch(e){}
 function fbFollow(el,force){
  if(!el)return;
  if(window.innerWidth>=920){try{var dr=el.getBoundingClientRect();if(dr.top<0||dr.bottom>(window.innerHeight||0))el.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){try{el.scrollIntoView()}catch(e2){}}return}
  try{
-  var vid=document.querySelector("#fallbackLearn .fb-vid");
-  var anchor=(vid?vid.getBoundingClientRect().height:0)+16; /* sticky top:6 + 视频高 + 10px间距 */
+  if(fbAnchor===null){var vid=document.querySelector("#fallbackLearn .fb-vid");fbAnchor=(vid?vid.getBoundingClientRect().height:0)+16}
+  var anchor=fbAnchor;
   var r=el.getBoundingClientRect();
   if(Math.abs(r.top-anchor)<3)return;
   fbSmoothTo(r.top+(window.pageYOffset||0)-anchor);
@@ -1745,7 +1877,7 @@ function fbSetActive(idx,force){
   fbCur=idx;
   if(idx>=0&&all[idx])all[idx].className="fb-line active";
  }
- if(idx>=0&&all[idx]&&Date.now()>fbManualUntil)fbFollow(all[idx],!!force);
+ if(idx>=0&&all[idx]&&Date.now()>fbManualUntil&&(force||idx!==fbPrevIdx))fbFollow(all[idx],!!force); fbPrevIdx=idx;
 }
 function fbCal(){try{var c=lsGet("riize_cal_"+fbVideo.id);if(c===null&&fbVideo.id==="R0UioI5eKyU")c=lsGet("riize_cal");return parseFloat(c||"0")||0}catch(e){return 0}}
 function fbOnTime(t){
