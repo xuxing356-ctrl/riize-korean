@@ -609,13 +609,13 @@ a.vcard .cover{display:block;position:relative}
 #fallbackLearn .fb-back{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(125,159,196,.4);background:rgba(255,255,255,.85);font-size:17px;color:#26384c;text-align:center;line-height:38px;text-decoration:none}
 #fallbackLearn .fb-title{font-size:15.5px;font-weight:800;color:#26384c;line-height:1.35}
 #fallbackLearn .fb-meta{font-size:11.5px;color:#8a9bb0;margin-top:2px}
-#fallbackLearn .fb-vid{position:relative;width:100%;padding-top:56.25%;background:#000;border-radius:16px;overflow:hidden}
+#fallbackLearn .fb-vid{position:sticky;top:6px;z-index:15;width:100%;padding-top:56.25%;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 6px 20px rgba(23,37,84,.25)}
 #fallbackLearn .fb-vid iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
 #fallbackLearn .fb-tools{display:flex;gap:8px;margin:10px 0}
 #fallbackLearn .fb-tools button{flex:1;padding:9px 0;border-radius:999px;border:1px solid rgba(125,159,196,.35);background:rgba(255,255,255,.85);color:#26384c;font-size:13px;font-weight:700}
 #fallbackLearn .fb-tools button.on{background:#2b2f36;color:#fff;border-color:#2b2f36}
 #fallbackLearn .fb-line{background:rgba(255,255,255,.88);border:1px solid rgba(226,234,242,.95);border-radius:16px;padding:11px 12px;margin:0 0 9px;box-shadow:0 4px 16px rgba(95,127,166,.08)}
-#fallbackLearn .fb-line.active{border-color:rgba(125,159,196,.7);background:rgba(226,238,249,.95)}
+#fallbackLearn .fb-line.active{border-color:rgba(95,127,166,.85);background:linear-gradient(135deg,rgba(214,230,244,.95),rgba(238,245,250,.9));box-shadow:inset 3px 0 0 #5f7fa6,0 8px 24px rgba(95,127,166,.18)}
 #fallbackLearn .fb-ts{font-size:11px;color:#d98a72;font-weight:700}
 #fallbackLearn .fb-rom{font-size:11.5px;color:#8a9bb0;margin-top:2px}
 #fallbackLearn .fb-kor{font-size:16.5px;font-weight:700;color:#26384c;line-height:1.5;margin-top:2px}
@@ -940,16 +940,46 @@ function setRate(r){rate=r;
  document.querySelectorAll("[data-rate]").forEach(b=>b.classList.toggle("on",parseFloat(b.dataset.rate)===r));
  document.querySelectorAll("[data-prate]").forEach(b=>b.classList.toggle("on",parseFloat(b.dataset.prate)===r));
  if(ready&&player.setPlaybackRate)player.setPlaybackRate(r)}
+/* mobile-follow-v19: 当前句高亮+自动平滑跟随（手机吸顶视频下方/桌面字幕区内），手动滑后停3秒再恢复 */
+let followAnim=null;
+function smoothScrollWin(targetY){
+ targetY=Math.max(0,targetY);
+ if("scrollBehavior" in document.documentElement.style){try{window.scrollTo({top:targetY,behavior:"smooth"});return}catch(e){}}
+ const startY=window.pageYOffset||document.documentElement.scrollTop||0,diff=targetY-startY,t0=Date.now();
+ if(followAnim)clearInterval(followAnim);
+ if(Math.abs(diff)<4){window.scrollTo(0,targetY);return}
+ followAnim=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/380),e=1-Math.pow(1-k,3);window.scrollTo(0,startY+diff*e);if(k>=1){clearInterval(followAnim);followAnim=null}},16);
+}
+function followLine(el,force){
+ if(!el||document.fullscreenElement||document.webkitFullscreenElement)return;
+ try{
+  const list=$("list"),r=el.getBoundingClientRect();
+  if(window.innerWidth>=920&&list&&list.scrollHeight>list.clientHeight+4){
+   const lr=list.getBoundingClientRect();
+   if(!force&&r.top>=lr.top+8&&r.bottom<=lr.bottom-8)return;
+   const target=list.scrollTop+(r.top-lr.top)-list.clientHeight*0.32;
+   if("scrollBehavior" in document.documentElement.style){try{list.scrollTo({top:target,behavior:"smooth"});return}catch(e){}}
+   list.scrollTop=target;return;
+  }
+  const pw=document.querySelector(".player-wrap");
+  const offset=(pw?pw.getBoundingClientRect().height:0)+18;
+  if(!force&&r.top>=offset+4&&r.top<=window.innerHeight-150)return;
+  smoothScrollWin(r.top+(window.pageYOffset||0)-offset);
+ }catch(e){try{el.scrollIntoView()}catch(e2){}}
+}
 function setActive(i,scroll){
- if(i===cur){updateFsOverlay(i);return}cur=i;updateFsOverlay(i);
+ if(i===cur){updateFsOverlay(i);
+  if(scroll&&i>=0&&Date.now()>manualUntil)followLine($("line-"+i),false);
+  return}
+ cur=i;updateFsOverlay(i);
  document.querySelectorAll(".line.active").forEach(x=>x.classList.remove("active"));
- if(i>=0){const el=$("line-"+i);el.classList.add("active");
-  if(scroll&&Date.now()>manualUntil&&!(document.fullscreenElement||document.webkitFullscreenElement))el.scrollIntoView({behavior:"smooth",block:"center"});
+ if(i>=0){const el=$("line-"+i);if(el)el.classList.add("active");
+  if(scroll&&Date.now()>manualUntil)followLine(el,true);
   status("第 "+(i+1)+" / "+LINES.length+" 句")}
 }
 function playLine(i){
  if(i<0||i>=LINES.length)return;
- mode="single";setActive(i,false);
+ mode="single";manualUntil=0;setActive(i,true);
  if(!ready){status("播放器还没加载好，稍等一下再点");return}
  player.seekTo(Math.max(0,LINES[i].startSec-cal),true);player.setPlaybackRate(rate);player.playVideo();
 }
@@ -989,7 +1019,8 @@ setInterval(()=>{
   }else if(mode==="continuous"&&idx>=0)setActive(idx,true);
  }
 },200);
-["wheel","touchmove"].forEach(ev=>$("list").addEventListener(ev,()=>{manualUntil=Date.now()+3000},{passive:true}));
+["wheel","touchmove"].forEach(ev=>{try{$("list").addEventListener(ev,()=>{manualUntil=Date.now()+3000},{passive:true})}catch(e){}
+ try{window.addEventListener(ev,e2=>{const lv=$("learnView");if(lv&&!lv.classList.contains("hidden"))manualUntil=Date.now()+3000},{passive:true})}catch(e){}});
 $("playBtn").onclick=togglePlay;
 $("prevBtn").onclick=()=>playLine(Math.max(0,(cur<0?0:cur)-1));
 $("nextBtn").onclick=()=>playLine(Math.min(LINES.length-1,(cur<0?-1:cur)+1));
@@ -1563,6 +1594,7 @@ var VIDS=[
 ];
 var CATS=["全部","物料","团综","直播"],cur="全部";
 var fbActive=false,fbVideo=null,showChi=true,showRom=true,checkTimer=null;
+var fbCur=-1,fbManualUntil=0,fbApiReady=false,fbAnim=null; /* mobile-follow-v19 */
 function findVid(id){for(var i=0;i<VIDS.length;i++)if(VIDS[i].id===id)return VIDS[i];return null}
 function count(key){try{var a=JSON.parse(lsGet(key)||"[]");return a&&a.length?a.length:0}catch(e){return 0}}
 function fmt(sec){sec=Math.max(0,Math.floor(sec||0));var m=Math.floor(sec/60),ss=sec%60;return m+":"+(ss<10?"0":"")+ss}
@@ -1609,11 +1641,11 @@ function renderLearnFb(v,jump){
  var box=$("fallbackLearn");if(!box||!v)return false;
  var lines=window[v.key];
  if(!lines||!lines.length)return false;
- fbActive=true;fbVideo=v;
+ fbActive=true;fbVideo=v;fbCur=-1;fbManualUntil=0;fbApiReady=false;
  hideEl("homeView");hideEl("vocabView");hideEl("grammarView");hideEl("learnView");hideEl("playbar");
  var start=(typeof jump==="number"&&lines[jump])?Math.floor(lines[jump].startSec||0):0;
  var html='<div class="fb-top"><a class="fb-back" href="#home" id="fbBack" aria-label="返回首页">←</a><div><div class="fb-title">'+esc(v.title)+'</div><div class="fb-meta">'+esc(v.date)+' · '+esc(v.cat)+' · 共 '+lines.length+' 句 · 点一句跳到那句播放</div></div></div>'
- +'<div class="fb-vid"><iframe id="fbPlayer" src="https://www.youtube.com/embed/'+v.id+'?rel=0&playsinline=1&start='+start+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>'
+ +'<div class="fb-vid"><iframe id="fbPlayer" src="https://www.youtube.com/embed/'+v.id+'?rel=0&playsinline=1&enablejsapi=1&start='+start+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>'
  +'<div class="fb-tools"><button id="fbTgChi" class="on" type="button">中文开</button><button id="fbTgRom" class="on" type="button">罗马音开</button><button id="fbYt" type="button">YouTube 源</button></div>'
  +'<div class="fb-note">点任意一句，视频跳到那句播放；点 ☆ 收藏生词</div><div id="fbList">';
  for(var i=0;i<lines.length;i++){var l=lines[i];
@@ -1658,21 +1690,81 @@ function renderLearnFb(v,jump){
   }
   if(lineEl){
    var idx=parseInt(lineEl.getAttribute("data-fline"),10),ln=lines[idx];if(!ln)return;
-   var fr=$("fbPlayer");
-   if(fr)fr.src="https://www.youtube.com/embed/"+v.id+"?rel=0&playsinline=1&autoplay=1&start="+Math.floor(ln.startSec||0);
+   fbManualUntil=0;fbCur=idx;
+   if(fbApiReady){fbCmd("seekTo",[ln.startSec||0,true]);fbCmd("playVideo",[])}
+   else{var fr=$("fbPlayer");if(fr)fr.src="https://www.youtube.com/embed/"+v.id+"?rel=0&playsinline=1&enablejsapi=1&autoplay=1&start="+Math.floor(ln.startSec||0)}
    var all=list.getElementsByClassName("fb-line");
    for(var k=0;k<all.length;k++)all[k].className="fb-line";
-   lineEl.className="fb-line active";
+   lineEl.className="fb-line active";fbFollow(lineEl,true);
    lsSet("riize_last",v.id);lsSet("riize_pos_"+v.id,String(ln.startSec||0));
   }
  };
  if(typeof jump==="number"&&lines[jump]){
   var els=list?list.getElementsByClassName("fb-line"):[];
-  if(els[jump]){els[jump].className="fb-line active";try{els[jump].scrollIntoView()}catch(e){}}
+  if(els[jump]){fbCur=jump;els[jump].className="fb-line active";setTimeout(function(){fbFollow(els[jump],true)},350)}
  }
  lsSet("riize_last",v.id);
  return true;
 }
+/* mobile-follow-v19: 兜底版字幕跟随——postMessage 轮询播放时间，当前句高亮并平滑滚到吸顶视频下方；手动滑停3秒恢复 */
+function fbCmd(func,args){
+ var fr=$("fbPlayer");if(!fr||!fr.contentWindow)return;
+ try{fr.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:args||[],id:"fbPlayer"}),"https://www.youtube.com")}catch(e){}
+}
+function fbSmoothTo(targetY){
+ targetY=Math.max(0,targetY);
+ if("scrollBehavior" in document.documentElement.style){try{window.scrollTo({top:targetY,behavior:"smooth"});return}catch(e){}}
+ var startY=window.pageYOffset||document.documentElement.scrollTop||0,diff=targetY-startY,t0=Date.now();
+ if(fbAnim)clearInterval(fbAnim);
+ if(Math.abs(diff)<4){window.scrollTo(0,targetY);return}
+ fbAnim=setInterval(function(){var k=Math.min(1,(Date.now()-t0)/380),e=1-Math.pow(1-k,3);window.scrollTo(0,startY+diff*e);if(k>=1){clearInterval(fbAnim);fbAnim=null}},16);
+}
+function fbFollow(el,force){
+ if(!el)return;
+ try{
+  var vid=document.querySelector("#fallbackLearn .fb-vid");
+  var offset=(vid?vid.getBoundingClientRect().height:0)+16;
+  var r=el.getBoundingClientRect();
+  if(!force&&r.top>=offset+4&&r.top<=(window.innerHeight||600)-150)return;
+  fbSmoothTo(r.top+(window.pageYOffset||0)-offset);
+ }catch(e){try{el.scrollIntoView()}catch(e2){}}
+}
+function fbSetActive(idx,force){
+ var list=$("fbList");if(!list)return;
+ var all=list.getElementsByClassName("fb-line");
+ if(idx!==fbCur){
+  if(fbCur>=0&&all[fbCur])all[fbCur].className="fb-line";
+  fbCur=idx;
+  if(idx>=0&&all[idx])all[idx].className="fb-line active";
+ }
+ if(idx>=0&&all[idx]&&Date.now()>fbManualUntil)fbFollow(all[idx],!!force);
+}
+function fbOnTime(t){
+ if(!fbActive||!fbVideo||typeof t!=="number"||isNaN(t))return;
+ var lines=window[fbVideo.key];if(!lines||!lines.length)return;
+ var lo=0,hi=lines.length-1,idx=-1;
+ while(lo<=hi){var mid=(lo+hi)>>1;if(t>=(lines[mid].startSec||0)){idx=mid;lo=mid+1}else hi=mid-1}
+ if(idx>=0)fbSetActive(idx,idx!==fbCur);
+}
+window.addEventListener("message",function(e){
+ try{
+  if(!e||String(e.origin||"").indexOf("youtube.com")===-1)return;
+  var d=e.data;if(typeof d==="string"){try{d=JSON.parse(d)}catch(err){return}}
+  if(!d)return;
+  if(d.event==="onReady"||d.event==="initialDelivery"||d.event==="infoDelivery")fbApiReady=true;
+  var info=d.info||{};
+  if(typeof info.currentTime==="number")fbOnTime(info.currentTime);
+ }catch(err){}
+},false);
+setInterval(function(){
+ if(!fbActive||!fbVideo)return;
+ var fr=$("fbPlayer");if(!fr||!fr.contentWindow)return;
+ try{fr.contentWindow.postMessage(JSON.stringify({event:"listening",id:"fbPlayer"}),"https://www.youtube.com")}catch(e){}
+ fbCmd("getCurrentTime",[]);
+},350);
+["wheel","touchmove"].forEach(function(ev){
+ try{window.addEventListener(ev,function(){if(fbActive)fbManualUntil=Date.now()+3000},{passive:true})}catch(e){}
+});
 function goHomeFb(){
  fbActive=false;fbVideo=null;hideEl("fallbackLearn");
  if(location.hash!=="#home"){try{location.hash="#home"}catch(e){}}
