@@ -786,11 +786,10 @@ document.getElementById("pwForm").onsubmit=function(ev){
 .back-cur.hidden{display:none!important}
 #fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}
 @media(max-width:919px){.back-cur{right:12px;bottom:calc(100px + env(safe-area-inset-bottom))}#fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}}
-<style>/* yt-clean-v30: 默认隐藏YouTube原生控件层，鼠标悬停视频才出现小提示，点字幕不打断 */
-.player-wrap .yt-shield{position:absolute;inset:0;z-index:4;cursor:pointer;background:transparent}
-.yt-hover-tip{position:absolute;left:14px;bottom:14px;z-index:5;padding:7px 13px;border-radius:999px;background:rgba(20,32,48,.72);color:#fff;font-size:12.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s ease;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+<style>/* yt-clean-v30 + yt-hover-fix-v32: 悬停只显示左下角小提示胶囊，遮罩全透明无背景无模糊，绝不遮挡/变暗视频。注意 .player-wrap>div{width:100%;height:100%} 会把提示拉成全屏椭圆，必须显式覆盖宽高 */
+.player-wrap .yt-shield,#fallbackLearn .yt-shield{position:absolute;inset:0;width:auto;height:auto;z-index:4;cursor:pointer;background:transparent!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0;border-radius:0}
+.player-wrap>.yt-hover-tip,#fallbackLearn .yt-hover-tip{position:absolute;left:14px;bottom:14px;right:auto;top:auto;width:auto;height:auto;max-width:calc(100% - 28px);z-index:5;padding:7px 13px;border-radius:999px;background:rgba(20,32,48,.72);color:#fff;font-size:12.5px;font-weight:700;line-height:1.4;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s ease;box-shadow:none;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .player-wrap:not(:fullscreen):hover .yt-hover-tip,#fallbackLearn .fb-vid:hover .yt-hover-tip{opacity:1}
-#fallbackLearn .yt-shield{position:absolute;inset:0;z-index:4;cursor:pointer;background:transparent}
 .speeds .chev{background:transparent;border:0;cursor:pointer;padding:2px 8px;font-size:15px}
 .line.open .chev{transform:rotate(180deg)}
 </style>
