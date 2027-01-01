@@ -714,7 +714,7 @@ document.getElementById("pwForm").onsubmit=function(ev){
 </div>
 <section class="left">
 <div class="card">
-<div class="player-wrap" id="fsWrap"><div id="player"></div><!-- yt-native-v33: YouTube原生控件,悬停照常出现上下浮框+CC字幕按钮,不加遮罩不拦截鼠标 -->
+<div class="player-wrap" id="fsWrap"><div id="player"></div><div class="yt-mask yt-mask-top" aria-hidden="true"></div><div class="yt-mask yt-mask-bottom" aria-hidden="true"></div><!-- yt-mask-v34: 点句/播完暂停时上下临时遮条盖原生浮框;悬停视频立即消失,原生控件+CC照常,遮条不拦截鼠标 -->
 <div id="fsOverlay"><div class="fs-card">
 <div class="fs-top" id="fsDrag" title="按住这里拖动浮层，双击回到底部"><span class="fs-grip" aria-hidden="true"></span><span class="fs-label">全屏生词 · 可拖动 · 右下角缩放</span><button id="fsResetPos" type="button">回到底部</button><button id="fsToggle" type="button">隐藏生词</button><button id="fsExit" type="button">退出全屏</button></div>
 <div class="fs-body" id="fsBody"><div class="fs-kor">播放后，这里会浮现当前句和生词 💙</div></div><div class="fs-resize" id="fsResize" title="按住拖动缩放浮层"></div>
@@ -786,9 +786,19 @@ document.getElementById("pwForm").onsubmit=function(ev){
 .back-cur.hidden{display:none!important}
 #fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}
 @media(max-width:919px){.back-cur{right:12px;bottom:calc(100px + env(safe-area-inset-bottom))}#fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}}
-<style>/* yt-native-v33: 原生控件恢复,无自定义遮罩/悬停提示 */
+</style>
+<style>/* yt-native-v33: 原生控件恢复,悬停照常出现上下浮框+CC; yt-mask-v34: 仅点句seek/播完暂停瞬间上下边缘临时遮条盖住原生浮框,悬停/触摸视频立即消失,不拦截点击 */
 .speeds .chev{background:transparent;border:0;cursor:pointer;padding:2px 8px;font-size:15px}
 .line.open .chev{transform:rotate(180deg)}
+.yt-mask{position:absolute;left:0;right:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .35s ease}
+.yt-mask.on{opacity:1;transition:none}
+.yt-mask.noanim{transition:none!important}
+.yt-mask-top{top:0;height:56px;background:linear-gradient(180deg,rgba(233,240,247,1) 0,rgba(233,240,247,.99) 68%,rgba(233,240,247,0) 100%)}
+.yt-mask-bottom{bottom:0;height:48px;background:linear-gradient(0deg,rgba(233,240,247,1) 0,rgba(233,240,247,.99) 66%,rgba(233,240,247,0) 100%)}
+.player-wrap>div.yt-mask{width:auto}
+.player-wrap>div.yt-mask-top{height:56px}
+.player-wrap>div.yt-mask-bottom{height:48px}
+.player-wrap:fullscreen .yt-mask,.player-wrap:-webkit-full-screen .yt-mask{display:none}
 </style>
 <button id="backCurBtn" class="back-cur hidden" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button>
 <footer id="playbar" class="hidden"><!-- playbar-screenshot-style -->
@@ -1357,10 +1367,36 @@ function backToCurrent(){
 }
 try{$("backCurBtn").onclick=function(){backToCurrent()}}catch(e){}
 try{setInterval(backCurUpdate,800)}catch(e){} /* 暂停/播放器未就绪时按钮状态也跟上 */
+/* yt-mask-v34: 点句seek+play/单句播完暂停会触发YouTube原生上下浮框,临时遮条盖住约2.1秒后淡出;鼠标进入视频区或点/触视频(iframe获焦)立即消失,原生控件含CC照常可用。展开解释(⌄/已展开再点)不seek不pause,不触发遮条。中央大播放/暂停图标不遮,避免挡脸。 */
+var ytMaskTimer=null;
+function ytMaskHide(instant){
+ if(ytMaskTimer){clearTimeout(ytMaskTimer);ytMaskTimer=null}
+ var els=document.querySelectorAll(".player-wrap .yt-mask"),i;
+ for(i=0;i<els.length;i++){if(instant)els[i].classList.add("noanim");els[i].classList.remove("on")}
+ if(instant)setTimeout(function(){var e2=document.querySelectorAll(".player-wrap .yt-mask"),j;for(j=0;j<e2.length;j++)e2[j].classList.remove("noanim")},60);
+}
+function ytMaskShow(){
+ var els=document.querySelectorAll(".player-wrap .yt-mask"),i;
+ if(!els.length)return;
+ for(i=0;i<els.length;i++)els[i].classList.add("on");
+ if(ytMaskTimer)clearTimeout(ytMaskTimer);
+ ytMaskTimer=setTimeout(ytMaskHide,2100);
+}
+(function(){
+ var wrap=$("fsWrap");
+ if(wrap){
+  wrap.addEventListener("mouseenter",function(){ytMaskHide(true)});
+  wrap.addEventListener("mouseover",function(e){var t=e&&e.target;if(t&&(t===wrap||String(t.tagName||"").toUpperCase()==="IFRAME"))ytMaskHide(true)});
+ }
+ window.addEventListener("blur",function(){
+  setTimeout(function(){var a=document.activeElement;if(a&&String(a.tagName||"").toUpperCase()==="IFRAME")ytMaskHide(true)},0);
+ });
+})();
 function playLine(i){
  if(i<0||i>=LINES.length)return;
  mode="single";if(window.innerWidth<920){manualUntil=0;setActive(i,true)}else setActive(i,false); /* 电脑端点句不强制滚动,保持原样 */
  if(!ready){status("播放器还没加载好，稍等一下再点");return}
+ ytMaskShow();
  player.seekTo(Math.max(0,LINES[i].startSec-cal),true);player.setPlaybackRate(rate);player.playVideo();
 }
 function togglePlay(){
@@ -1397,7 +1433,7 @@ setInterval(()=>{
  if(playing){
   if(mode==="single"&&cur>=0&&eff>=LINES[cur].endSec){
    if(loop){player.seekTo(Math.max(0,LINES[cur].startSec-cal),true)}
-   else{player.pauseVideo();status("这一句播完了，再点一次重听")}
+   else{ytMaskShow();player.pauseVideo();status("这一句播完了，再点一次重听")}
   }else if(mode==="continuous"&&idx>=0)setActive(idx,true);
  }
 },200);
@@ -2032,7 +2068,7 @@ function renderLearnFb(v,jump){
  hideEl("homeView");hideEl("vocabView");hideEl("grammarView");hideEl("learnView");hideEl("playbar");
  var start=(typeof jump==="number"&&lines[jump])?Math.floor(lines[jump].startSec||0):0;
  var html='<div class="fb-top"><a class="fb-back" href="#home" id="fbBack" aria-label="返回首页">←</a><div><div class="fb-title">'+esc(v.title)+'</div><div class="fb-meta">'+esc(v.date)+' · '+esc(v.cat)+' · 共 '+lines.length+' 句 · 点一句跳到那句播放</div></div></div>'
- +'<div class="fb-vid"><iframe id="fbPlayer" src="https://www.youtube.com/embed/'+v.id+'?rel=0&playsinline=1&enablejsapi=1&controls=1&fs=0&start='+start+'" allow="autoplay; encrypted-media; fullscreen"></iframe></div>'
+  +'<div class="fb-vid"><iframe id="fbPlayer" src="https://www.youtube.com/embed/'+v.id+'?rel=0&playsinline=1&enablejsapi=1&controls=1&fs=0&start='+start+'" allow="autoplay; encrypted-media; fullscreen"></iframe><div class="yt-mask yt-mask-top" aria-hidden="true"></div><div class="yt-mask yt-mask-bottom" aria-hidden="true"></div></div>'
  +'<div class="fb-tools"><button id="fbTgChi" class="on" type="button">中文开</button><button id="fbTgRom" class="on" type="button">罗马音开</button><button id="fbYt" type="button">YouTube 源</button></div>'
  +'<div class="fb-note">点任意一句，视频跳到那句播放；点 ☆ 收藏生词，再点一次取消</div><button id="fbBackCur" class="back-cur fb-back-cur" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button><div id="fbList">';
  for(var i=0;i<lines.length;i++){var l=lines[i];
@@ -2077,7 +2113,7 @@ function renderLearnFb(v,jump){
   }
   if(lineEl){
    var idx=parseInt(lineEl.getAttribute("data-fline"),10),ln=lines[idx];if(!ln)return;
-   fbManualUntil=0;fbCur=idx;
+   fbManualUntil=0;fbCur=idx;fbMaskShow();
    if(fbApiReady){fbCmd("seekTo",[Math.max(0,(ln.startSec||0)-fbCal()),true]);fbCmd("playVideo",[])}
    else{var fr=$("fbPlayer");if(fr)fr.src="https://www.youtube.com/embed/"+v.id+"?rel=0&playsinline=1&enablejsapi=1&controls=1&fs=0&autoplay=1&start="+Math.floor(ln.startSec||0)}
    var all=list.getElementsByClassName("fb-line");
@@ -2095,6 +2131,28 @@ function renderLearnFb(v,jump){
  return true;
 }
 /* mobile-follow-v22-smooth: 兜底版手机端250ms轮询卡拉OK补位；电脑端仅出界时居中滚动,不乱改 */
+/* yt-mask-v34 兜底版: 点句后上下遮条盖原生浮框约2.1秒;鼠标进入/触摸视频(iframe获焦)立即消失,原生控件含CC照常 */
+var fbMaskTimer=null;
+function fbMaskHide(instant){
+ if(fbMaskTimer){clearTimeout(fbMaskTimer);fbMaskTimer=null}
+ var els=document.querySelectorAll("#fallbackLearn .yt-mask"),i;
+ for(i=0;i<els.length;i++){if(instant&&els[i].className.indexOf("noanim")===-1)els[i].className+=" noanim";els[i].className=els[i].className.replace(/\bon\b/g,"").replace(/\s+/g," ")}
+ if(instant)setTimeout(function(){var e2=document.querySelectorAll("#fallbackLearn .yt-mask"),j;for(j=0;j<e2.length;j++)e2[j].className=e2[j].className.replace(/\bnoanim\b/g,"").replace(/\s+/g," ")},60);
+}
+function fbMaskShow(){
+ var els=document.querySelectorAll("#fallbackLearn .yt-mask"),i;
+ if(!els.length)return;
+ for(i=0;i<els.length;i++){if(els[i].className.indexOf(" on")===-1)els[i].className+=" on"}
+ if(fbMaskTimer)clearTimeout(fbMaskTimer);
+ fbMaskTimer=setTimeout(fbMaskHide,2100);
+}
+document.addEventListener("mouseover",function(e){
+ var t=e&&e.target;
+ if(t&&String(t.tagName||"").toUpperCase()==="IFRAME"&&t.id==="fbPlayer")fbMaskHide(true);
+},false);
+window.addEventListener("blur",function(){
+ setTimeout(function(){var a=document.activeElement;if(a&&String(a.tagName||"").toUpperCase()==="IFRAME"&&a.id==="fbPlayer")fbMaskHide(true)},0);
+});
 function fbCmd(func,args){
  var fr=$("fbPlayer");if(!fr||!fr.contentWindow)return;
  try{fr.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:args||[],id:"fbPlayer"}),"https://www.youtube.com")}catch(e){}
