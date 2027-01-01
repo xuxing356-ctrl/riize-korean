@@ -778,6 +778,14 @@ document.getElementById("pwForm").onsubmit=function(ev){
 /* mobile-follow-v22-smooth: 卡拉OK补位/吸顶/强高亮/底部留白只限手机端(≤919px)，电脑端保持原样 */
 @media(max-width:919px){.player-wrap{position:sticky!important;top:6px;z-index:20}#list{padding-bottom:46vh}.line.active{border-color:#5f7fa6;box-shadow:inset 4px 0 0 #5f7fa6,0 10px 26px rgba(95,127,166,.28)}#fallbackLearn .fb-vid{position:sticky;top:6px;z-index:15;box-shadow:0 6px 20px rgba(23,37,84,.25)}#fallbackLearn #fbList{padding-bottom:46vh}#fallbackLearn .fb-line.active{border-color:#5f7fa6;box-shadow:inset 4px 0 0 #5f7fa6,0 10px 26px rgba(95,127,166,.28)}}
 </style>
+<style>/* back-to-current-v28: 回到当前句小胶囊，字幕区右下、播放条上方；跟随时淡化，滑走时醒目 */
+.back-cur{position:fixed;right:14px;bottom:calc(108px + env(safe-area-inset-bottom));z-index:40;padding:9px 15px;border-radius:999px;border:1px solid rgba(125,159,196,.45);background:rgba(255,255,255,.80);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#5f7fa6;font-size:13px;font-weight:800;box-shadow:0 6px 18px rgba(95,127,166,.18);opacity:.55;transition:opacity .25s ease,background .25s ease,color .25s ease}
+.back-cur.away{opacity:1;background:#5f7fa6;color:#fff;border-color:#5f7fa6;box-shadow:0 10px 26px rgba(95,127,166,.40)}
+.back-cur.hidden{display:none!important}
+#fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}
+@media(max-width:919px){.back-cur{right:12px;bottom:calc(100px + env(safe-area-inset-bottom))}#fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}}
+</style>
+<button id="backCurBtn" class="back-cur hidden" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button>
 <footer id="playbar" class="hidden"><!-- playbar-screenshot-style -->
 <div id="status">播放器加载中…</div>
 <div class="foot-in playbar-in">
@@ -1292,6 +1300,48 @@ function setActive(i,scroll){
   if(scroll&&Date.now()>manualUntil)followLine(el,true);
   status("第 "+(i+1)+" / "+LINES.length+" 句")}
 }
+/* back-to-current-v28: 一键回到正在播放的句子并恢复跟随 */
+function curIdxAtTime(){
+ try{
+  if(ready&&player&&player.getCurrentTime){
+   var eff=player.getCurrentTime()+cal,lo=0,hi=LINES.length-1,idx=-1;
+   while(lo<=hi){var mid=(lo+hi)>>1;if(eff>=LINES[mid].startSec){idx=mid;lo=mid+1}else hi=mid-1}
+   if(idx>=0)return idx;
+  }
+ }catch(e){}
+ return cur;
+}
+function backCurUpdate(){
+ var btn=$("backCurBtn");if(!btn)return;
+ var lv=$("learnView");
+ var show=!!(lv&&!lv.classList.contains("hidden")&&!document.fullscreenElement&&!document.webkitFullscreenElement);
+ btn.classList.toggle("hidden",!show);
+ if(!show)return;
+ var away=Date.now()<manualUntil;
+ if(!away){
+  var idx=curIdxAtTime(),el=idx>=0?$("line-"+idx):null;
+  if(el){
+   var r=el.getBoundingClientRect();
+   if(window.innerWidth>=920){
+    var list=$("list");
+    if(list){var lr=list.getBoundingClientRect();if(r.bottom<lr.top+4||r.top>lr.bottom-4)away=true}
+   }else if(r.bottom<70||r.top>(window.innerHeight||0)-96)away=true;
+  }
+ }
+ btn.classList.toggle("away",!!away);
+}
+function backToCurrent(){
+ manualUntil=0;
+ var idx=curIdxAtTime();
+ if(idx<0){status("还没开始播放，先点播放或点一句字幕");backCurUpdate();return}
+ if(playing)mode="continuous";
+ cur=-1;setActive(idx,false);
+ followLine($("line-"+idx),true);
+ status("已回到第 "+(idx+1)+" / "+LINES.length+" 句，继续跟随 💙");
+ backCurUpdate();
+}
+try{$("backCurBtn").onclick=function(){backToCurrent()}}catch(e){}
+try{setInterval(backCurUpdate,800)}catch(e){} /* 暂停/播放器未就绪时按钮状态也跟上 */
 function playLine(i){
  if(i<0||i>=LINES.length)return;
  mode="single";if(window.innerWidth<920){manualUntil=0;setActive(i,true)}else setActive(i,false); /* 电脑端点句不强制滚动,保持原样 */
@@ -1323,6 +1373,7 @@ setInterval(()=>{
  const t=player.getCurrentTime();
  if(!inFs){const sec=Math.floor(t);if(sec!==tickSec){tickSec=sec;$("curT").textContent=fmt(t)}
   if(document.activeElement!==$("seek")){$("seek").value=t;updateSeekFill(t)}}
+ if(tickN%2===0)try{backCurUpdate()}catch(e){}
  if(tickN%10===0&&(!player.getVideoData||player.getVideoData().video_id===curVideo.youtubeId))localStorage.setItem(posKey(),String(t));
  const eff=t+cal;
  let lo=0,hi=LINES.length-1,idx=-1;
@@ -1910,7 +1961,7 @@ var VIDS=[
 ];
 var CATS=["全部","物料","团综","直播"],cur="全部";
 var fbActive=false,fbVideo=null,showChi=true,showRom=true,checkTimer=null;
-var fbCur=-1,fbPrevIdx=-2,fbManualUntil=0,fbApiReady=false,fbAnim=null,fbTargetY=null; /* mobile-follow-v22-smooth: 兜底卡拉OK只限手机端 */
+var fbCur=-1,fbPrevIdx=-2,fbManualUntil=0,fbApiReady=false,fbAnim=null,fbTargetY=null,fbLastT=-1; /* back-to-current-v28 */ /* mobile-follow-v22-smooth: 兜底卡拉OK只限手机端 */
 function findVid(id){for(var i=0;i<VIDS.length;i++)if(VIDS[i].id===id)return VIDS[i];return null}
 function count(key){try{var a=JSON.parse(lsGet(key)||"[]");return a&&a.length?a.length:0}catch(e){return 0}}
 function fmt(sec){sec=Math.max(0,Math.floor(sec||0));var m=Math.floor(sec/60),ss=sec%60;return m+":"+(ss<10?"0":"")+ss}
@@ -1963,7 +2014,7 @@ function renderLearnFb(v,jump){
  var html='<div class="fb-top"><a class="fb-back" href="#home" id="fbBack" aria-label="返回首页">←</a><div><div class="fb-title">'+esc(v.title)+'</div><div class="fb-meta">'+esc(v.date)+' · '+esc(v.cat)+' · 共 '+lines.length+' 句 · 点一句跳到那句播放</div></div></div>'
  +'<div class="fb-vid"><iframe id="fbPlayer" src="https://www.youtube.com/embed/'+v.id+'?rel=0&playsinline=1&enablejsapi=1&start='+start+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>'
  +'<div class="fb-tools"><button id="fbTgChi" class="on" type="button">中文开</button><button id="fbTgRom" class="on" type="button">罗马音开</button><button id="fbYt" type="button">YouTube 源</button></div>'
- +'<div class="fb-note">点任意一句，视频跳到那句播放；点 ☆ 收藏生词</div><div id="fbList">';
+ +'<div class="fb-note">点任意一句，视频跳到那句播放；点 ☆ 收藏生词</div><button id="fbBackCur" class="back-cur fb-back-cur" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button><div id="fbList">';
  for(var i=0;i<lines.length;i++){var l=lines[i];
   html+='<div class="fb-line" data-fline="'+i+'"><span class="fb-ts">'+fmt(l.startSec)+'</span>'
   +'<div class="fb-rom">'+esc(l.romanization||"")+'</div>'
@@ -2015,6 +2066,7 @@ function renderLearnFb(v,jump){
    lsSet("riize_last",v.id);lsSet("riize_pos_"+v.id,String(ln.startSec||0));
   }
  };
+ var bc=$("fbBackCur");if(bc)bc.onclick=function(){fbBackToCurrent()};
  if(typeof jump==="number"&&lines[jump]){
   var els=list?list.getElementsByClassName("fb-line"):[];
   if(els[jump]){fbCur=jump;els[jump].className="fb-line active";setTimeout(function(){fbFollow(els[jump],true)},350)}
@@ -2068,13 +2120,41 @@ function fbSetActive(idx,force){
  if(idx>=0&&all[idx]&&Date.now()>fbManualUntil&&(force||idx!==fbPrevIdx))fbFollow(all[idx],!!force); fbPrevIdx=idx;
 }
 function fbCal(){try{var c=lsGet("riize_cal_"+fbVideo.id);if(c===null&&fbVideo.id==="R0UioI5eKyU")c=lsGet("riize_cal");return parseFloat(c||"0")||0}catch(e){return 0}}
+/* back-to-current-v28: 兜底版一键回到正在播放的句子并恢复跟随 */
+function fbIdxAtTime(){
+ var lines=fbVideo?window[fbVideo.key]:null;
+ if(!lines||!lines.length||fbLastT<0)return fbCur;
+ var t=fbLastT+fbCal(),lo=0,hi=lines.length-1,idx=-1;
+ while(lo<=hi){var mid=(lo+hi)>>1;if(t>=(lines[mid].startSec||0)){idx=mid;lo=mid+1}else hi=mid-1}
+ return idx>=0?idx:fbCur;
+}
+function fbBackCurUpdate(){
+ var btn=$("fbBackCur");if(!btn||!fbActive)return;
+ var away=Date.now()<fbManualUntil;
+ if(!away){
+  var idx=fbIdxAtTime(),list=$("fbList");
+  var el=(list&&idx>=0)?list.getElementsByClassName("fb-line")[idx]:null;
+  if(el){var r=el.getBoundingClientRect();
+   if(r.bottom<70||r.top>(window.innerHeight||0)-40)away=true;}
+ }
+ btn.className="back-cur fb-back-cur"+(away?" away":"");
+}
+function fbBackToCurrent(){
+ fbManualUntil=0;
+ var idx=fbIdxAtTime();
+ if(idx<0)return;
+ fbPrevIdx=-2;fbSetActive(idx,true);
+ fbBackCurUpdate();
+}
 function fbOnTime(t){
  if(!fbActive||!fbVideo||typeof t!=="number"||isNaN(t))return;
+ fbLastT=t;
  t=t+fbCal(); /* 与主版一致应用字幕校准 offset；句间空隙保持上一句 */
  var lines=window[fbVideo.key];if(!lines||!lines.length)return;
  var lo=0,hi=lines.length-1,idx=-1;
  while(lo<=hi){var mid=(lo+hi)>>1;if(t>=(lines[mid].startSec||0)){idx=mid;lo=mid+1}else hi=mid-1}
  if(idx>=0)fbSetActive(idx,idx!==fbCur);
+ fbBackCurUpdate();
 }
 window.addEventListener("message",function(e){
  try{
@@ -2093,7 +2173,7 @@ setInterval(function(){
  fbCmd("getCurrentTime",[]);
 },250);
 ["wheel","touchmove"].forEach(function(ev){
- try{window.addEventListener(ev,function(){if(fbActive&&window.innerWidth<920)fbManualUntil=Date.now()+3000},{passive:true})}catch(e){}
+ try{window.addEventListener(ev,function(){if(fbActive){if(window.innerWidth<920)fbManualUntil=Date.now()+3000;fbBackCurUpdate()}},{passive:true})}catch(e){}
 });
 function goHomeFb(){
  fbActive=false;fbVideo=null;hideEl("fallbackLearn");
