@@ -52,7 +52,7 @@ button:active{transform:scale(.97)}
 .opts{display:grid;gap:8px;margin-top:12px}
 .opts button{text-align:left;border-radius:12px;padding:11px 14px}
 .opts button.right{background:#dcfce7;border-color:#22c55e}
-.opts button.wrong{background:#fee2e2;border-color:#ef4444}
+.opts button.wrong{background:#f9e8ec;border-color:#d99aab}
 .vocab-item{display:flex;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px solid #eef4ff;flex-wrap:wrap}
 footer{position:fixed;left:0;right:0;bottom:0;background:rgba(244,249,253,.62);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border-top:1px solid rgba(255,255,255,.75);box-shadow:0 -8px 28px rgba(95,127,166,.14);padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:20}
 .foot-in{max-width:1440px;margin:auto}
@@ -274,7 +274,7 @@ a.src-pill{color:#33475e}
 .wstack{display:inline-flex;flex-direction:column;margin:0 .34em 2px 0;vertical-align:top}
 .wstack .rom{font-size:9.5px;color:#93a9c0;line-height:1.35;letter-spacing:.01em}
 .wstack .kor{font-size:15.5px;font-weight:700;color:#26384c;line-height:1.4}
-.wstack .kor.kw{text-decoration:underline;text-decoration-color:#e07856;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.wstack .kor.kw{text-decoration:underline;text-decoration-color:#d99aab;text-decoration-thickness:1.5px;text-underline-offset:3px}
 .chi{color:#5d7189;font-size:12.5px;margin-top:5px;line-height:1.5}
 .speeds{align-items:flex-end;gap:2px}
 .speeds button{background:transparent;border-color:transparent;box-shadow:none;padding:2px 8px;font-size:10.5px;color:#8a9bb0;border-radius:999px;font-variant-numeric:tabular-nums}
@@ -282,9 +282,9 @@ a.src-pill{color:#33475e}
 .speeds button:hover{transform:none;color:#33475e;box-shadow:none}
 .speeds button.on{background:#2b2f36;color:#fff;border-color:#2b2f36;font-weight:700}
 .speeds .chev{color:#b3c1d1;font-size:13px;line-height:1;padding-right:8px}
-.speeds .report-btn{color:#e07856;font-size:11px;padding:2px 4px}
+.speeds .report-btn{color:#c07f95;font-size:11px;padding:2px 4px}
 .speeds .report-btn::before{content:""}
-.speeds .report-btn:hover{color:#c75b38}
+.speeds .report-btn:hover{color:#a96a82}
 .detail{border-top:1px dashed rgba(125,159,196,.35)}
 /* chat */
 .chat-log{display:grid;gap:8px;max-height:300px;overflow-y:auto;padding:2px}
@@ -355,15 +355,15 @@ header{position:relative;overflow:visible;padding-right:104px}
 .homefoot{position:relative}
 .homefoot .ddol-mini{width:44px;height:auto;vertical-align:-14px;margin-right:6px;filter:drop-shadow(0 4px 8px rgba(95,127,166,.22))}
 
-/* palette-v9-restrained: mist-blue base, only cream-yellow + a touch of pale coral, sparse uneven polka */
-:root{--cream:#e8c87e;--coral:#d98a72}
+/* palette-v9-restrained + pink-accent-v31: mist-blue base, cream-yellow + low-saturation pink (#d99aab/#c07f95) for keyword underline, report button and current-line timestamp, sparse uneven polka */
+:root{--cream:#e8c87e;--coral:#d99aab;--pink:#d99aab;--pink-deep:#c07f95}
 header{background-image:
  radial-gradient(rgba(255,255,255,.55) 1.8px,transparent 2.3px),
  radial-gradient(rgba(125,159,196,.26) 1.1px,transparent 1.6px),
  radial-gradient(rgba(255,255,255,.34) 2.7px,transparent 3.3px),
  radial-gradient(circle,transparent 2.1px,rgba(125,159,196,.20) 2.6px,transparent 3.2px),
  radial-gradient(rgba(232,200,126,.50) 1.6px,transparent 2.1px),
- radial-gradient(rgba(217,138,114,.34) 1.3px,transparent 1.8px),
+ radial-gradient(rgba(217,154,171,.34) 1.3px,transparent 1.8px),
  linear-gradient(135deg,rgba(255,255,255,.42),rgba(255,255,255,.05));
  background-size:46px 38px,34px 52px,82px 66px,96px 78px,124px 92px,168px 118px,100% 100%;
  background-position:0 0,15px 10px,34px 19px,61px 7px,24px 31px,92px 44px,0 0}
@@ -539,7 +539,7 @@ a.vcard .cover{display:block;position:relative}
 .vr-ex small{display:block;color:#7c8ea3;font-size:12.5px;margin-top:3px}
 .vr-ctrl{display:flex;gap:9px;margin-top:14px}
 .vr-ctrl button{flex:1;padding:13px 4px;font-size:14.5px;font-weight:800;border-radius:16px}
-.vr-ctrl .vr-no{background:rgba(217,138,114,.16);border-color:rgba(217,138,114,.45);color:#b05a3c}
+.vr-ctrl .vr-no{background:rgba(217,154,171,.18);border-color:rgba(217,154,171,.50);color:#a96a82}
 .vr-ctrl .vr-yes{background:#5f7fa6;border-color:#5f7fa6;color:#fff}
 .vr-ctrl button:disabled{opacity:.38}
 .vr-done{text-align:center;padding:44px 20px;border-radius:26px;background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(221,232,242,.78));border:1px solid rgba(255,255,255,.85)}
@@ -575,7 +575,7 @@ html.gate-locked body>*:not(#pwGate){visibility:hidden!important}
 .pw-card input:focus{border-color:#7d9fc4;box-shadow:0 0 0 4px rgba(125,159,196,.18)}
 .pw-card button{width:100%;margin-top:12px;padding:13px;border-radius:16px;border:0;background:#5f7fa6;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
 .pw-card button:active{transform:scale(.98)}
-.pw-err{min-height:20px;margin-top:10px;font-size:13px;color:#c05a3c;font-weight:700}
+.pw-err{min-height:20px;margin-top:10px;font-size:13px;color:#b06a82;font-weight:700}
 .pw-shake{animation:pwShake .4s ease}
 @keyframes pwShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 </style>
@@ -769,7 +769,7 @@ document.getElementById("pwForm").onsubmit=function(ev){
 #fallbackLearn .fb-tools button.on{background:#2b2f36;color:#fff;border-color:#2b2f36}
 #fallbackLearn .fb-line{background:rgba(255,255,255,.88);border:1px solid rgba(226,234,242,.95);border-radius:16px;padding:11px 12px;margin:0 0 9px;box-shadow:0 4px 16px rgba(95,127,166,.08)}
 #fallbackLearn .fb-line.active{border-color:rgba(125,159,196,.7);background:rgba(226,238,249,.95)}
-#fallbackLearn .fb-ts{font-size:11px;color:#d98a72;font-weight:700}
+#fallbackLearn .fb-ts{font-size:11px;color:#c07f95;font-weight:700}
 #fallbackLearn .fb-rom{font-size:11.5px;color:#8a9bb0;margin-top:2px}
 #fallbackLearn .fb-kor{font-size:16.5px;font-weight:700;color:#26384c;line-height:1.5;margin-top:2px}
 #fallbackLearn .fb-chi{font-size:13.5px;color:#5b6b7d;line-height:1.55;margin-top:3px}
