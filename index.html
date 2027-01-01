@@ -714,7 +714,7 @@ document.getElementById("pwForm").onsubmit=function(ev){
 </div>
 <section class="left">
 <div class="card">
-<div class="player-wrap" id="fsWrap"><div id="player"></div><div class="yt-mask yt-mask-top" aria-hidden="true"></div><div class="yt-mask yt-mask-bottom" aria-hidden="true"></div><!-- yt-mask-v34: 点句/播完暂停时上下临时遮条盖原生浮框;悬停视频立即消失,原生控件+CC照常,遮条不拦截鼠标 -->
+<div class="player-wrap" id="fsWrap"><div id="player"></div><!-- yt-expand-v35: 无遮条;点字幕只展开解释,点▶/倍速才播放,悬停视频原生控件+CC照常 -->
 <div id="fsOverlay"><div class="fs-card">
 <div class="fs-top" id="fsDrag" title="按住这里拖动浮层，双击回到底部"><span class="fs-grip" aria-hidden="true"></span><span class="fs-label">全屏生词 · 可拖动 · 右下角缩放</span><button id="fsResetPos" type="button">回到底部</button><button id="fsToggle" type="button">隐藏生词</button><button id="fsExit" type="button">退出全屏</button></div>
 <div class="fs-body" id="fsBody"><div class="fs-kor">播放后，这里会浮现当前句和生词 💙</div></div><div class="fs-resize" id="fsResize" title="按住拖动缩放浮层"></div>
@@ -749,7 +749,7 @@ document.getElementById("pwForm").onsubmit=function(ev){
 </div>
 <div class="card panel hidden" id="chatPanel" style="margin-top:12px">
 <h2>聊天 · 问当前句</h2>
-<div id="chatLog" class="chat-log"><div class="chat-msg bot">点一句字幕，再问我这句的生词或语法，我用本句的精讲回答你 💙</div></div>
+<div id="chatLog" class="chat-log"><div class="chat-msg bot">点开一句字幕，再问我这句的生词或语法，我用本句的精讲回答你 💙</div></div>
 <div class="chat-row"><input id="chatInput" type="text" placeholder="比如：这句什么意思？" autocomplete="off"><button id="chatSend">发送</button></div>
 </div>
 </section>
@@ -787,18 +787,16 @@ document.getElementById("pwForm").onsubmit=function(ev){
 #fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}
 @media(max-width:919px){.back-cur{right:12px;bottom:calc(100px + env(safe-area-inset-bottom))}#fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}}
 </style>
-<style>/* yt-native-v33: 原生控件恢复,悬停照常出现上下浮框+CC; yt-mask-v34: 仅点句seek/播完暂停瞬间上下边缘临时遮条盖住原生浮框,悬停/触摸视频立即消失,不拦截点击 */
+<style>/* yt-expand-v35: 无遮条;原生控件悬停照常出现含CC;点字幕句身/⌄只展开解释不seek不pause,点▶小播放键/倍速才播该句 */
 .speeds .chev{background:transparent;border:0;cursor:pointer;padding:2px 8px;font-size:15px}
 .line.open .chev{transform:rotate(180deg)}
-.yt-mask{position:absolute;left:0;right:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .35s ease}
-.yt-mask.on{opacity:1;transition:none}
-.yt-mask.noanim{transition:none!important}
-.yt-mask-top{top:0;height:56px;background:linear-gradient(180deg,rgba(233,240,247,1) 0,rgba(233,240,247,.99) 68%,rgba(233,240,247,0) 100%)}
-.yt-mask-bottom{bottom:0;height:48px;background:linear-gradient(0deg,rgba(233,240,247,1) 0,rgba(233,240,247,.99) 66%,rgba(233,240,247,0) 100%)}
-.player-wrap>div.yt-mask{width:auto}
-.player-wrap>div.yt-mask-top{height:56px}
-.player-wrap>div.yt-mask-bottom{height:48px}
-.player-wrap:fullscreen .yt-mask,.player-wrap:-webkit-full-screen .yt-mask{display:none}
+.speeds .line-play{font-size:12px;color:#5f7fa6;font-weight:800;padding:2px 8px}
+.speeds .line-play::before{content:""}
+#fallbackLearn .fb-words{display:none}
+#fallbackLearn .fb-line.open .fb-words{display:block}
+#fallbackLearn .fb-play{float:right;border:1px solid rgba(125,159,196,.45);background:rgba(255,255,255,.9);color:#5f7fa6;border-radius:999px;width:34px;height:30px;font-size:13px;font-weight:800;cursor:pointer}
+#fallbackLearn .fb-chev{float:right;color:#b3c1d1;font-size:15px;margin:4px 2px 0 6px}
+#fallbackLearn .fb-line.open .fb-chev{transform:rotate(180deg)}
 </style>
 <button id="backCurBtn" class="back-cur hidden" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button>
 <footer id="playbar" class="hidden"><!-- playbar-screenshot-style -->
@@ -977,7 +975,7 @@ function openVideo(video,jump){
   const saved=getPos();
   if(typeof jump==="number"&&jump>=0)player.cueVideoById(curVideo.youtubeId,LINES[jump].startSec);
   else player.cueVideoById(curVideo.youtubeId,saved>5?saved:0);
-  status("准备好了，点一句或点播放");
+  status("准备好了，点▶播一句或点播放");
  }
  if(typeof jump==="number"&&jump>=0){
   document.querySelectorAll(".line.open").forEach(x=>x.classList.remove("open"));
@@ -1249,7 +1247,7 @@ function buildList(){
     <div class="korline">${korStacks(l)}</div>
     <div class="chi" ${showChi?"":'style="display:none"'}>${esc(l.chinese)}</div>
    </div>
-   <div class="speeds">${RATES.map(r=>`<button data-rate="${r}" data-i="${i}" class="${r===rate?"on":""}">${r}x</button>`).join("")}<button type="button" class="chev" data-expand="${i}" title="只看详细解释，不打断播放">⌄</button><button class="report-btn" data-report="${i}" title="标记这句字幕有问题">${reports[curVideo.youtubeId+":"+i]?"已报错":"报错"}</button></div>
+   <div class="speeds"><button type="button" class="line-play" data-play="${i}" title="播放这一句">▶</button>${RATES.map(r=>`<button data-rate="${r}" data-i="${i}" class="${r===rate?"on":""}">${r}x</button>`).join("")}<button type="button" class="chev" data-expand="${i}" title="只看详细解释，不打断播放">⌄</button><button class="report-btn" data-report="${i}" title="标记这句字幕有问题">${reports[curVideo.youtubeId+":"+i]?"已报错":"报错"}</button></div>
   </div>
   <div class="detail">
    ${(l.words||[]).map((w,wi)=>`<div class="word"><b>${esc(w.word)}</b><span class="wr">${esc(w.romanization)}</span>${originBadge(w)}<span>${esc(w.meaning)}</span><span class="pos">${esc(w.pos)}</span><button class="star${vCollected(w)?" on":""}" data-star="${i}:${wi}" title="${vCollected(w)?"取消收藏":"收藏生词"}">${vCollected(w)?"★":"☆"}</button></div>`).join("")}
@@ -1262,11 +1260,11 @@ function buildList(){
    const i=+el.dataset.i;
    const wasOpen=el.classList.contains("open");
    document.querySelectorAll(".line.open").forEach(x=>{if(x!==el)x.classList.remove("open")});
-   el.classList.toggle("open");
-   if(!wasOpen)playLine(i); /* yt-clean-v30: 已展开再点只收起，不seek不打断；点⌄只展开看解释 */
+   el.classList.toggle("open",!wasOpen); /* yt-expand-v35: 点句身只展开/收起解释，不seek不pause不触发原生浮框；播放点▶或倍速 */
   });
  });
  document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=e=>{e.stopPropagation();setRate(parseFloat(b.dataset.rate));playLine(+b.dataset.i)});
+ document.querySelectorAll("[data-play]").forEach(b=>b.onclick=e=>{e.stopPropagation();playLine(+b.dataset.play)});
  document.querySelectorAll("[data-expand]").forEach(b=>b.onclick=e=>{e.stopPropagation();const el=$("line-"+b.dataset.expand);if(!el)return;const was=el.classList.contains("open");document.querySelectorAll(".line.open").forEach(x=>{if(x!==el)x.classList.remove("open")});el.classList.toggle("open",!was)}); /* 只展开/收起详细解释，绝不seek/pause */
  document.querySelectorAll("[data-star]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.star.split(":").map(Number);toggleVocab(LINES[a].words[c])});
  document.querySelectorAll("[data-gstar]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.gstar.split(":").map(Number);toggleGrammar(a,c)});
@@ -1358,7 +1356,7 @@ function backCurUpdate(){
 function backToCurrent(){
  manualUntil=0;
  var idx=curIdxAtTime();
- if(idx<0){status("还没开始播放，先点播放或点一句字幕");backCurUpdate();return}
+ if(idx<0){status("还没开始播放，先点播放");backCurUpdate();return}
  if(playing)mode="continuous";
  cur=-1;setActive(idx,false);
  followLine($("line-"+idx),true);
@@ -1367,36 +1365,10 @@ function backToCurrent(){
 }
 try{$("backCurBtn").onclick=function(){backToCurrent()}}catch(e){}
 try{setInterval(backCurUpdate,800)}catch(e){} /* 暂停/播放器未就绪时按钮状态也跟上 */
-/* yt-mask-v34: 点句seek+play/单句播完暂停会触发YouTube原生上下浮框,临时遮条盖住约2.1秒后淡出;鼠标进入视频区或点/触视频(iframe获焦)立即消失,原生控件含CC照常可用。展开解释(⌄/已展开再点)不seek不pause,不触发遮条。中央大播放/暂停图标不遮,避免挡脸。 */
-var ytMaskTimer=null;
-function ytMaskHide(instant){
- if(ytMaskTimer){clearTimeout(ytMaskTimer);ytMaskTimer=null}
- var els=document.querySelectorAll(".player-wrap .yt-mask"),i;
- for(i=0;i<els.length;i++){if(instant)els[i].classList.add("noanim");els[i].classList.remove("on")}
- if(instant)setTimeout(function(){var e2=document.querySelectorAll(".player-wrap .yt-mask"),j;for(j=0;j<e2.length;j++)e2[j].classList.remove("noanim")},60);
-}
-function ytMaskShow(){
- var els=document.querySelectorAll(".player-wrap .yt-mask"),i;
- if(!els.length)return;
- for(i=0;i<els.length;i++)els[i].classList.add("on");
- if(ytMaskTimer)clearTimeout(ytMaskTimer);
- ytMaskTimer=setTimeout(ytMaskHide,2100);
-}
-(function(){
- var wrap=$("fsWrap");
- if(wrap){
-  wrap.addEventListener("mouseenter",function(){ytMaskHide(true)});
-  wrap.addEventListener("mouseover",function(e){var t=e&&e.target;if(t&&(t===wrap||String(t.tagName||"").toUpperCase()==="IFRAME"))ytMaskHide(true)});
- }
- window.addEventListener("blur",function(){
-  setTimeout(function(){var a=document.activeElement;if(a&&String(a.tagName||"").toUpperCase()==="IFRAME")ytMaskHide(true)},0);
- });
-})();
 function playLine(i){
  if(i<0||i>=LINES.length)return;
  mode="single";if(window.innerWidth<920){manualUntil=0;setActive(i,true)}else setActive(i,false); /* 电脑端点句不强制滚动,保持原样 */
  if(!ready){status("播放器还没加载好，稍等一下再点");return}
- ytMaskShow();
  player.seekTo(Math.max(0,LINES[i].startSec-cal),true);player.setPlaybackRate(rate);player.playVideo();
 }
 function togglePlay(){
@@ -1408,7 +1380,7 @@ function togglePlay(){
 window.onYouTubeIframeAPIReady=function(){
  player=new YT.Player("player",{videoId:curVideo.youtubeId,playerVars:{playsinline:1,rel:0,fs:0,controls:1},
   events:{
-   onReady:()=>{ready=true;status("准备好了，点一句或点播放");setRate(rate);
+   onReady:()=>{ready=true;status("准备好了，点▶播一句或点播放");setRate(rate);
     const saved=getPos();if(saved>5)player.seekTo(saved,true)},
    onStateChange:e=>{playing=(e.data===YT.PlayerState.PLAYING);
     $("playBtn").textContent=playing?"⏸":"▶";
@@ -1433,7 +1405,7 @@ setInterval(()=>{
  if(playing){
   if(mode==="single"&&cur>=0&&eff>=LINES[cur].endSec){
    if(loop){player.seekTo(Math.max(0,LINES[cur].startSec-cal),true)}
-   else{ytMaskShow();player.pauseVideo();status("这一句播完了，再点一次重听")}
+   else{player.pauseVideo();status("这一句播完了，点▶重听")}
   }else if(mode==="continuous"&&idx>=0)setActive(idx,true);
  }
 },200);
@@ -1509,7 +1481,7 @@ function newQuiz(){
  document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{
   quizTotal++;
   if(b.dataset.opt===w.word){b.classList.add("right");quizRight++;$("quizMsg").textContent="答对啦，太棒了 💙 "+w.word+" = "+w.meaning}
-  else{b.classList.add("wrong");$("quizMsg").textContent="差一点，正确答案是 "+w.word+"（"+w.meaning+"），点字幕里第 "+(pick.i+1)+" 句再听一遍";
+  else{b.classList.add("wrong");$("quizMsg").textContent="差一点，正确答案是 "+w.word+"（"+w.meaning+"），点字幕里第 "+(pick.i+1)+" 句的▶再听一遍";
    document.querySelectorAll("[data-opt]").forEach(x=>{if(x.dataset.opt===w.word)x.classList.add("right")})}
   $("quizScore").textContent="答对 "+quizRight+" / "+quizTotal;
  });
@@ -2067,12 +2039,12 @@ function renderLearnFb(v,jump){
  fbActive=true;fbVideo=v;fbCur=-1;fbManualUntil=0;fbApiReady=false;fbPlaying=false;
  hideEl("homeView");hideEl("vocabView");hideEl("grammarView");hideEl("learnView");hideEl("playbar");
  var start=(typeof jump==="number"&&lines[jump])?Math.floor(lines[jump].startSec||0):0;
- var html='<div class="fb-top"><a class="fb-back" href="#home" id="fbBack" aria-label="返回首页">←</a><div><div class="fb-title">'+esc(v.title)+'</div><div class="fb-meta">'+esc(v.date)+' · '+esc(v.cat)+' · 共 '+lines.length+' 句 · 点一句跳到那句播放</div></div></div>'
-  +'<div class="fb-vid"><iframe id="fbPlayer" src="https://www.youtube.com/embed/'+v.id+'?rel=0&playsinline=1&enablejsapi=1&controls=1&fs=0&start='+start+'" allow="autoplay; encrypted-media; fullscreen"></iframe><div class="yt-mask yt-mask-top" aria-hidden="true"></div><div class="yt-mask yt-mask-bottom" aria-hidden="true"></div></div>'
+ var html='<div class="fb-top"><a class="fb-back" href="#home" id="fbBack" aria-label="返回首页">←</a><div><div class="fb-title">'+esc(v.title)+'</div><div class="fb-meta">'+esc(v.date)+' · '+esc(v.cat)+' · 共 '+lines.length+' 句 · 点一句展开，点▶播放</div></div></div>'
+  +'<div class="fb-vid"><iframe id="fbPlayer" src="https://www.youtube.com/embed/'+v.id+'?rel=0&playsinline=1&enablejsapi=1&controls=1&fs=0&start='+start+'" allow="autoplay; encrypted-media; fullscreen"></iframe></div>'
  +'<div class="fb-tools"><button id="fbTgChi" class="on" type="button">中文开</button><button id="fbTgRom" class="on" type="button">罗马音开</button><button id="fbYt" type="button">YouTube 源</button></div>'
- +'<div class="fb-note">点任意一句，视频跳到那句播放；点 ☆ 收藏生词，再点一次取消</div><button id="fbBackCur" class="back-cur fb-back-cur" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button><div id="fbList">';
+ +'<div class="fb-note">点任意一句只展开生词不打断播放；点▶才跳到那句播放；点 ☆ 收藏生词，再点一次取消</div><button id="fbBackCur" class="back-cur fb-back-cur" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button><div id="fbList">';
  for(var i=0;i<lines.length;i++){var l=lines[i];
-  html+='<div class="fb-line" data-fline="'+i+'"><span class="fb-ts">'+fmt(l.startSec)+'</span>'
+  html+='<div class="fb-line" data-fline="'+i+'"><button type="button" class="fb-play" data-fplay="'+i+'" aria-label="播放这一句" title="播放这一句">▶</button><span class="fb-chev">⌄</span><span class="fb-ts">'+fmt(l.startSec)+'</span>'
   +'<div class="fb-rom">'+esc(l.romanization||"")+'</div>'
   +'<div class="fb-kor">'+esc(l.korean||"")+'</div>'
   +'<div class="fb-chi">'+esc(l.chinese||"")+'</div>';
@@ -2099,9 +2071,10 @@ function renderLearnFb(v,jump){
  var list=$("fbList");
  if(list)list.onclick=function(e){
   var t=e&&e.target;if(!t)return;
-  var star=null,lineEl=null,node=t;
+  var star=null,playBtn=null,lineEl=null,node=t;
   while(node&&node!==list){
    if(node.getAttribute&&node.getAttribute("data-fstar"))star=node;
+   if(node.getAttribute&&node.getAttribute("data-fplay")!==null&&node.getAttribute("data-fplay")!==undefined)playBtn=node;
    if(node.getAttribute&&node.getAttribute("data-fline")!==null&&node.getAttribute("data-fline")!==undefined)lineEl=node;
    node=node.parentNode;
   }
@@ -2111,48 +2084,35 @@ function renderLearnFb(v,jump){
    if(lines[li]&&lines[li].words&&lines[li].words[wi])toggleVocab(lines[li].words[wi],star,lines);
    return;
   }
-  if(lineEl){
-   var idx=parseInt(lineEl.getAttribute("data-fline"),10),ln=lines[idx];if(!ln)return;
-   fbManualUntil=0;fbCur=idx;fbMaskShow();
+  if(playBtn){
+   var idx=parseInt(playBtn.getAttribute("data-fplay"),10),ln=lines[idx];if(!ln)return;
+   fbManualUntil=0;fbCur=idx;
    if(fbApiReady){fbCmd("seekTo",[Math.max(0,(ln.startSec||0)-fbCal()),true]);fbCmd("playVideo",[])}
    else{var fr=$("fbPlayer");if(fr)fr.src="https://www.youtube.com/embed/"+v.id+"?rel=0&playsinline=1&enablejsapi=1&controls=1&fs=0&autoplay=1&start="+Math.floor(ln.startSec||0)}
    var all=list.getElementsByClassName("fb-line");
-   for(var k=0;k<all.length;k++)all[k].className="fb-line";
-   lineEl.className="fb-line active";fbFollow(lineEl,true);
+   for(var k=0;k<all.length;k++){var wasOpen=all[k].className.indexOf(" open")!==-1;all[k].className="fb-line"+(wasOpen?" open":"")}
+   if(lineEl)lineEl.className="fb-line active"+(lineEl.className.indexOf(" open")!==-1?" open":"");
+   if(lineEl)fbFollow(lineEl,true);
    lsSet("riize_last",v.id);lsSet("riize_pos_"+v.id,String(ln.startSec||0));
+   return;
+  }
+  if(lineEl){
+   /* yt-expand-v35 兜底版: 点句只展开/收起生词,不seek不pause */
+   var was=lineEl.className.indexOf(" open")!==-1;
+   var all2=list.getElementsByClassName("fb-line");
+   for(var m=0;m<all2.length;m++)if(all2[m]!==lineEl)all2[m].className=all2[m].className.replace(/\s*\bopen\b/g,"");
+   lineEl.className=was?lineEl.className.replace(/\s*\bopen\b/g,""):lineEl.className+" open";
   }
  };
  var bc=$("fbBackCur");if(bc)bc.onclick=function(){fbBackToCurrent()};
  if(typeof jump==="number"&&lines[jump]){
   var els=list?list.getElementsByClassName("fb-line"):[];
-  if(els[jump]){fbCur=jump;els[jump].className="fb-line active";setTimeout(function(){fbFollow(els[jump],true)},350)}
+  if(els[jump]){fbCur=jump;els[jump].className="fb-line active"+(els[jump].className.indexOf(" open")!==-1?" open":"");setTimeout(function(){fbFollow(els[jump],true)},350)}
  }
  lsSet("riize_last",v.id);
  return true;
 }
 /* mobile-follow-v22-smooth: 兜底版手机端250ms轮询卡拉OK补位；电脑端仅出界时居中滚动,不乱改 */
-/* yt-mask-v34 兜底版: 点句后上下遮条盖原生浮框约2.1秒;鼠标进入/触摸视频(iframe获焦)立即消失,原生控件含CC照常 */
-var fbMaskTimer=null;
-function fbMaskHide(instant){
- if(fbMaskTimer){clearTimeout(fbMaskTimer);fbMaskTimer=null}
- var els=document.querySelectorAll("#fallbackLearn .yt-mask"),i;
- for(i=0;i<els.length;i++){if(instant&&els[i].className.indexOf("noanim")===-1)els[i].className+=" noanim";els[i].className=els[i].className.replace(/\bon\b/g,"").replace(/\s+/g," ")}
- if(instant)setTimeout(function(){var e2=document.querySelectorAll("#fallbackLearn .yt-mask"),j;for(j=0;j<e2.length;j++)e2[j].className=e2[j].className.replace(/\bnoanim\b/g,"").replace(/\s+/g," ")},60);
-}
-function fbMaskShow(){
- var els=document.querySelectorAll("#fallbackLearn .yt-mask"),i;
- if(!els.length)return;
- for(i=0;i<els.length;i++){if(els[i].className.indexOf(" on")===-1)els[i].className+=" on"}
- if(fbMaskTimer)clearTimeout(fbMaskTimer);
- fbMaskTimer=setTimeout(fbMaskHide,2100);
-}
-document.addEventListener("mouseover",function(e){
- var t=e&&e.target;
- if(t&&String(t.tagName||"").toUpperCase()==="IFRAME"&&t.id==="fbPlayer")fbMaskHide(true);
-},false);
-window.addEventListener("blur",function(){
- setTimeout(function(){var a=document.activeElement;if(a&&String(a.tagName||"").toUpperCase()==="IFRAME"&&a.id==="fbPlayer")fbMaskHide(true)},0);
-});
 function fbCmd(func,args){
  var fr=$("fbPlayer");if(!fr||!fr.contentWindow)return;
  try{fr.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:args||[],id:"fbPlayer"}),"https://www.youtube.com")}catch(e){}
@@ -2191,9 +2151,9 @@ function fbSetActive(idx,force){
  var list=$("fbList");if(!list)return;
  var all=list.getElementsByClassName("fb-line");
  if(idx!==fbCur){
-  if(fbCur>=0&&all[fbCur])all[fbCur].className="fb-line";
+  if(fbCur>=0&&all[fbCur])all[fbCur].className="fb-line"+(all[fbCur].className.indexOf(" open")!==-1?" open":"");
   fbCur=idx;
-  if(idx>=0&&all[idx])all[idx].className="fb-line active";
+  if(idx>=0&&all[idx])all[idx].className="fb-line active"+(all[idx].className.indexOf(" open")!==-1?" open":"");
  }
  if(idx>=0&&all[idx]&&Date.now()>fbManualUntil&&(force||idx!==fbPrevIdx))fbFollow(all[idx],!!force); fbPrevIdx=idx;
 }
