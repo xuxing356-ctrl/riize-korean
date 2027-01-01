@@ -714,7 +714,7 @@ document.getElementById("pwForm").onsubmit=function(ev){
 </div>
 <section class="left">
 <div class="card">
-<div class="player-wrap" id="fsWrap"><div id="player"></div><!-- yt-expand-v35: 无遮条;点字幕只展开解释,点▶/倍速才播放,悬停视频原生控件+CC照常 -->
+<div class="player-wrap" id="fsWrap"><div id="player"></div><!-- yt-single-v36: 无遮条;点句身展开+播一句停在该句,⌄只展开,悬停视频原生控件+CC照常 -->
 <div id="fsOverlay"><div class="fs-card">
 <div class="fs-top" id="fsDrag" title="按住这里拖动浮层，双击回到底部"><span class="fs-grip" aria-hidden="true"></span><span class="fs-label">全屏生词 · 可拖动 · 右下角缩放</span><button id="fsResetPos" type="button">回到底部</button><button id="fsToggle" type="button">隐藏生词</button><button id="fsExit" type="button">退出全屏</button></div>
 <div class="fs-body" id="fsBody"><div class="fs-kor">播放后，这里会浮现当前句和生词 💙</div></div><div class="fs-resize" id="fsResize" title="按住拖动缩放浮层"></div>
@@ -787,7 +787,7 @@ document.getElementById("pwForm").onsubmit=function(ev){
 #fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}
 @media(max-width:919px){.back-cur{right:12px;bottom:calc(100px + env(safe-area-inset-bottom))}#fallbackLearn .fb-back-cur{bottom:calc(20px + env(safe-area-inset-bottom))}}
 </style>
-<style>/* yt-expand-v35: 无遮条;原生控件悬停照常出现含CC;点字幕句身/⌄只展开解释不seek不pause,点▶小播放键/倍速才播该句 */
+<style>/* yt-single-v36: 无遮条;原生控件悬停照常出现含CC;点句身展开+播一句停在该句,⌄只展开不播放 */
 .speeds .chev{background:transparent;border:0;cursor:pointer;padding:2px 8px;font-size:15px}
 .line.open .chev{transform:rotate(180deg)}
 .speeds .line-play{font-size:12px;color:#5f7fa6;font-weight:800;padding:2px 8px}
@@ -975,7 +975,7 @@ function openVideo(video,jump){
   const saved=getPos();
   if(typeof jump==="number"&&jump>=0)player.cueVideoById(curVideo.youtubeId,LINES[jump].startSec);
   else player.cueVideoById(curVideo.youtubeId,saved>5?saved:0);
-  status("准备好了，点▶播一句或点播放");
+  status("准备好了，点一句播一句或点播放");
  }
  if(typeof jump==="number"&&jump>=0){
   document.querySelectorAll(".line.open").forEach(x=>x.classList.remove("open"));
@@ -1258,9 +1258,8 @@ function buildList(){
   el.addEventListener("click",e=>{
    if(e.target.closest(".detail")||e.target.closest(".speeds"))return;
    const i=+el.dataset.i;
-   const wasOpen=el.classList.contains("open");
    document.querySelectorAll(".line.open").forEach(x=>{if(x!==el)x.classList.remove("open")});
-   el.classList.toggle("open",!wasOpen); /* yt-expand-v35: 点句身只展开/收起解释，不seek不pause不触发原生浮框；播放点▶或倍速 */
+   el.classList.add("open"); /* yt-single-v36: 点句身展开解释+跳回该句播一次、句末停在该句；⌄只展开不播放 */ playLine(i);
   });
  });
  document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=e=>{e.stopPropagation();setRate(parseFloat(b.dataset.rate));playLine(+b.dataset.i)});
@@ -1380,7 +1379,7 @@ function togglePlay(){
 window.onYouTubeIframeAPIReady=function(){
  player=new YT.Player("player",{videoId:curVideo.youtubeId,playerVars:{playsinline:1,rel:0,fs:0,controls:1},
   events:{
-   onReady:()=>{ready=true;status("准备好了，点▶播一句或点播放");setRate(rate);
+   onReady:()=>{ready=true;status("准备好了，点一句播一句或点播放");setRate(rate);
     const saved=getPos();if(saved>5)player.seekTo(saved,true)},
    onStateChange:e=>{playing=(e.data===YT.PlayerState.PLAYING);
     $("playBtn").textContent=playing?"⏸":"▶";
@@ -1982,7 +1981,7 @@ var VIDS=[
 ];
 var CATS=["全部","物料","团综","直播"],cur="全部";
 var fbActive=false,fbVideo=null,fbPlaying=false,showChi=true,showRom=true,checkTimer=null;
-var fbCur=-1,fbPrevIdx=-2,fbManualUntil=0,fbApiReady=false,fbAnim=null,fbTargetY=null,fbLastT=-1; /* back-to-current-v28 */ /* mobile-follow-v22-smooth: 兜底卡拉OK只限手机端 */
+var fbCur=-1,fbPrevIdx=-2,fbManualUntil=0,fbApiReady=false,fbAnim=null,fbTargetY=null,fbLastT=-1,fbSingleIdx=-1,fbSingleArmed=false; /* yt-single-v36 兜底单句停 */ /* back-to-current-v28 */ /* mobile-follow-v22-smooth: 兜底卡拉OK只限手机端 */
 function findVid(id){for(var i=0;i<VIDS.length;i++)if(VIDS[i].id===id)return VIDS[i];return null}
 function count(key){try{var a=JSON.parse(lsGet(key)||"[]");return a&&a.length?a.length:0}catch(e){return 0}}
 function fmt(sec){sec=Math.max(0,Math.floor(sec||0));var m=Math.floor(sec/60),ss=sec%60;return m+":"+(ss<10?"0":"")+ss}
@@ -2036,15 +2035,15 @@ function renderLearnFb(v,jump){
  var box=$("fallbackLearn");if(!box||!v)return false;
  var lines=window[v.key];
  if(!lines||!lines.length)return false;
- fbActive=true;fbVideo=v;fbCur=-1;fbManualUntil=0;fbApiReady=false;fbPlaying=false;
+ fbActive=true;fbVideo=v;fbCur=-1;fbManualUntil=0;fbApiReady=false;fbPlaying=false;fbSingleIdx=-1;fbSingleArmed=false;
  hideEl("homeView");hideEl("vocabView");hideEl("grammarView");hideEl("learnView");hideEl("playbar");
  var start=(typeof jump==="number"&&lines[jump])?Math.floor(lines[jump].startSec||0):0;
- var html='<div class="fb-top"><a class="fb-back" href="#home" id="fbBack" aria-label="返回首页">←</a><div><div class="fb-title">'+esc(v.title)+'</div><div class="fb-meta">'+esc(v.date)+' · '+esc(v.cat)+' · 共 '+lines.length+' 句 · 点一句展开，点▶播放</div></div></div>'
+ var html='<div class="fb-top"><a class="fb-back" href="#home" id="fbBack" aria-label="返回首页">←</a><div><div class="fb-title">'+esc(v.title)+'</div><div class="fb-meta">'+esc(v.date)+' · '+esc(v.cat)+' · 共 '+lines.length+' 句 · 点一句播一句</div></div></div>'
   +'<div class="fb-vid"><iframe id="fbPlayer" src="https://www.youtube.com/embed/'+v.id+'?rel=0&playsinline=1&enablejsapi=1&controls=1&fs=0&start='+start+'" allow="autoplay; encrypted-media; fullscreen"></iframe></div>'
  +'<div class="fb-tools"><button id="fbTgChi" class="on" type="button">中文开</button><button id="fbTgRom" class="on" type="button">罗马音开</button><button id="fbYt" type="button">YouTube 源</button></div>'
- +'<div class="fb-note">点任意一句只展开生词不打断播放；点▶才跳到那句播放；点 ☆ 收藏生词，再点一次取消</div><button id="fbBackCur" class="back-cur fb-back-cur" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button><div id="fbList">';
+ +'<div class="fb-note">点任意一句展开生词并播这一句、停在这一句；点⌄只展开；点 ☆ 收藏生词，再点一次取消</div><button id="fbBackCur" class="back-cur fb-back-cur" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button><div id="fbList">';
  for(var i=0;i<lines.length;i++){var l=lines[i];
-  html+='<div class="fb-line" data-fline="'+i+'"><button type="button" class="fb-play" data-fplay="'+i+'" aria-label="播放这一句" title="播放这一句">▶</button><span class="fb-chev">⌄</span><span class="fb-ts">'+fmt(l.startSec)+'</span>'
+  html+='<div class="fb-line" data-fline="'+i+'"><button type="button" class="fb-play" data-fplay="'+i+'" aria-label="播放这一句" title="播放这一句">▶</button><span class="fb-chev" data-fchev="'+i+'" title="只看详细解释，不播放">⌄</span><span class="fb-ts">'+fmt(l.startSec)+'</span>'
   +'<div class="fb-rom">'+esc(l.romanization||"")+'</div>'
   +'<div class="fb-kor">'+esc(l.korean||"")+'</div>'
   +'<div class="fb-chi">'+esc(l.chinese||"")+'</div>';
@@ -2071,10 +2070,12 @@ function renderLearnFb(v,jump){
  var list=$("fbList");
  if(list)list.onclick=function(e){
   var t=e&&e.target;if(!t)return;
-  var star=null,playBtn=null,lineEl=null,node=t;
+  var star=null,playBtn=null,chevBtn=null,inWords=false,lineEl=null,node=t;
   while(node&&node!==list){
    if(node.getAttribute&&node.getAttribute("data-fstar"))star=node;
    if(node.getAttribute&&node.getAttribute("data-fplay")!==null&&node.getAttribute("data-fplay")!==undefined)playBtn=node;
+   if(node.getAttribute&&node.getAttribute("data-fchev")!==null&&node.getAttribute("data-fchev")!==undefined)chevBtn=node;
+   if(node.className&&String(node.className).indexOf("fb-words")!==-1)inWords=true;
    if(node.getAttribute&&node.getAttribute("data-fline")!==null&&node.getAttribute("data-fline")!==undefined)lineEl=node;
    node=node.parentNode;
   }
@@ -2086,7 +2087,7 @@ function renderLearnFb(v,jump){
   }
   if(playBtn){
    var idx=parseInt(playBtn.getAttribute("data-fplay"),10),ln=lines[idx];if(!ln)return;
-   fbManualUntil=0;fbCur=idx;
+   fbManualUntil=0;fbCur=idx;fbSingleIdx=idx;fbSingleArmed=false;
    if(fbApiReady){fbCmd("seekTo",[Math.max(0,(ln.startSec||0)-fbCal()),true]);fbCmd("playVideo",[])}
    else{var fr=$("fbPlayer");if(fr)fr.src="https://www.youtube.com/embed/"+v.id+"?rel=0&playsinline=1&enablejsapi=1&controls=1&fs=0&autoplay=1&start="+Math.floor(ln.startSec||0)}
    var all=list.getElementsByClassName("fb-line");
@@ -2097,11 +2098,24 @@ function renderLearnFb(v,jump){
    return;
   }
   if(lineEl){
-   /* yt-expand-v35 兜底版: 点句只展开/收起生词,不seek不pause */
    var was=lineEl.className.indexOf(" open")!==-1;
    var all2=list.getElementsByClassName("fb-line");
    for(var m=0;m<all2.length;m++)if(all2[m]!==lineEl)all2[m].className=all2[m].className.replace(/\s*\bopen\b/g,"");
-   lineEl.className=was?lineEl.className.replace(/\s*\bopen\b/g,""):lineEl.className+" open";
+   if(chevBtn){ /* yt-single-v36: ⌄只展开/收起,不播放 */
+    lineEl.className=was?lineEl.className.replace(/\s*\bopen\b/g,""):lineEl.className+" open";
+    return;
+   }
+   if(inWords)return;
+   /* yt-single-v36 兜底版: 点句身展开+跳回该句播一次、句末停在该句 */
+   if(!was)lineEl.className=lineEl.className+" open";
+   var idx2=parseInt(lineEl.getAttribute("data-fline"),10),ln2=lines[idx2];if(!ln2)return;
+   fbManualUntil=0;fbCur=idx2;fbSingleIdx=idx2;fbSingleArmed=false;
+   if(fbApiReady){fbCmd("seekTo",[Math.max(0,(ln2.startSec||0)-fbCal()),true]);fbCmd("playVideo",[])}
+   else{var fr2=$("fbPlayer");if(fr2)fr2.src="https://www.youtube.com/embed/"+v.id+"?rel=0&playsinline=1&enablejsapi=1&controls=1&fs=0&autoplay=1&start="+Math.floor(ln2.startSec||0)}
+   for(var k2=0;k2<all2.length;k2++){var wo=all2[k2].className.indexOf(" open")!==-1;all2[k2].className="fb-line"+(wo?" open":"")}
+   lineEl.className="fb-line active open";
+   fbFollow(lineEl,true);
+   lsSet("riize_last",v.id);lsSet("riize_pos_"+v.id,String(ln2.startSec||0));
   }
  };
  var bc=$("fbBackCur");if(bc)bc.onclick=function(){fbBackToCurrent()};
@@ -2189,6 +2203,9 @@ function fbOnTime(t){
  fbLastT=t;
  t=t+fbCal(); /* 与主版一致应用字幕校准 offset；句间空隙保持上一句 */
  var lines=window[fbVideo.key];if(!lines||!lines.length)return;
+ if(fbSingleIdx>=0&&lines[fbSingleIdx]){var sl=lines[fbSingleIdx];
+  if(t>=(sl.startSec||0)-1&&t<(sl.endSec||0))fbSingleArmed=true;
+  else if(fbSingleArmed&&t>=(sl.endSec||0)){fbSingleIdx=-1;fbSingleArmed=false;fbCmd("pauseVideo",[])}}
  var lo=0,hi=lines.length-1,idx=-1;
  while(lo<=hi){var mid=(lo+hi)>>1;if(t>=(lines[mid].startSec||0)){idx=mid;lo=mid+1}else hi=mid-1}
  if(idx>=0)fbSetActive(idx,idx!==fbCur);
