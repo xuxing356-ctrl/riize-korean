@@ -41,6 +41,8 @@ button:active{transform:scale(.97)}
 .word{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid #eef4ff;font-size:13px}
 .word b{font-size:14.5px}.word .wr{color:#7d9fc4;font-size:12px}.word .pos{color:var(--mut);font-size:12px}
 .star{margin-left:auto;padding:2px 9px;color:#f59e0b}
+.star.on{background:rgba(221,232,242,.9);font-weight:700}
+.fs-chip.on,.fs-gchip.on{background:rgba(221,232,242,.92);border-color:rgba(95,127,166,.85)}
 .grammar{background:rgba(238,244,250,.75);border:1px solid rgba(255,255,255,.7);border-radius:10px;padding:8px 10px;margin-top:7px;font-size:13px;line-height:1.55}
 .grammar b{color:var(--blue2)}
 .ex{color:#475569}
@@ -1007,23 +1009,22 @@ let gFlashIdx=-1,gFlashFlip=false;
 /* mobile-home-first: 首页先渲染，后面任何顶层报错都挡不住物料列表 */
 try{renderHome();window.__riizeMainAlive=true}catch(e){try{console.warn("early home render skipped",e)}catch(_){}}
 function gSourceOf(lineIdx){const l=LINES[lineIdx];return{videoId:curVideo.youtubeId,videoTitle:curVideo.title,category:curVideo.category,lineIndex:lineIdx,startSec:l.startSec,korean:l.korean,romanization:l.romanization,chinese:l.chinese}}
-function gCollected(title,lineIdx){const e=grammarBook.find(x=>x.title===title);return!!(e&&(e.sources||[]).some(src=>src.videoId===curVideo.youtubeId&&src.lineIndex===lineIdx))}
+/* fav-toggle-v29: 收藏开关式——生词按词、语法按标题判已收藏，任意入口再点一次即取消，状态全站一致 */
+function gCollected(title){return grammarBook.some(x=>x.title===title)}
 function saveGrammar(){localStorage.setItem("riize_grammar_book",JSON.stringify(grammarBook));
  const c=grammarBook.length?"("+grammarBook.length+")":"";if($("grammarCount"))$("grammarCount").textContent=c;
  if($("bGrammarNum"))$("bGrammarNum").innerHTML=grammarBook.length+"<small> 条语法</small>";
  renderGrammar();refreshGrammarStars()}
 function refreshGrammarStars(){
  document.querySelectorAll("[data-gstar]").forEach(b=>{const[a,c]=b.dataset.gstar.split(":").map(Number);const g=(LINES[a].grammar||[])[c];if(!g)return;
-  const on=gCollected(g.title,a);b.textContent=on?"★ 已收藏":"☆ 收藏语法";b.classList.toggle("on",on)});
+  const on=gCollected(g.title);b.textContent=on?"★ 已收藏":"☆ 收藏语法";b.classList.toggle("on",on);b.title=on?"点一下取消收藏语法":"收藏到语法本，例句就是这一句"});
  document.querySelectorAll("[data-fsgrammar]").forEach(b=>{const[a,c]=b.dataset.fsgrammar.split(":").map(Number);const g=(LINES[a].grammar||[])[c];if(!g)return;
-  const st=b.querySelector(".star");if(st)st.textContent=gCollected(g.title,a)?"★":"☆"})}
+  const on=gCollected(g.title);const st=b.querySelector(".star");if(st)st.textContent=on?"★":"☆";b.classList.toggle("on",on);b.title=on?"点一下取消收藏语法":"收藏到语法本，例句就是这一句"})}
 function toggleGrammar(lineIdx,gi){
  const g=(LINES[lineIdx].grammar||[])[gi];if(!g)return;
  const src=gSourceOf(lineIdx);
  let e=grammarBook.find(x=>x.title===g.title);
- if(e&&(e.sources||[]).some(x=>x.videoId===src.videoId&&x.lineIndex===src.lineIndex)){
-  e.sources=e.sources.filter(x=>!(x.videoId===src.videoId&&x.lineIndex===src.lineIndex));
-  if(!e.sources.length)grammarBook=grammarBook.filter(x=>x!==e);
+ if(e){grammarBook=grammarBook.filter(x=>x.title!==g.title);
   saveGrammar();status("已取消收藏语法「"+g.title+"」");return}
  if(!e){e={title:g.title,explanation:g.explanation||"",example:g.example||"",exampleTranslation:g.exampleTranslation||"",sources:[]};grammarBook.push(e)}
  e.sources=e.sources||[];e.sources.push(src);
@@ -1062,7 +1063,17 @@ function renderGFlash(){
 let manualUntil=0;
 const RATES=[0.5,0.75,1,1.25,1.5];
 function status(t){$("status").textContent=t}
-function saveVocab(){localStorage.setItem("riize_vocab",JSON.stringify(vocab));$("vocabCount").textContent=vocab.length?"("+vocab.length+")":"";if($("bVocabNum"))$("bVocabNum").innerHTML=vocab.length+"<small> 个词</small>";renderVocab()}
+function vCollected(w){return !!(w&&vocab.some(v=>v&&v.word===w.word))}
+function refreshVocabStars(){try{
+ document.querySelectorAll("[data-star]").forEach(b=>{const[a,c]=b.dataset.star.split(":").map(Number);const w=((LINES[a]||{}).words||[])[c];if(!w)return;
+  const on=vCollected(w);b.textContent=on?"★":"☆";b.classList.toggle("on",on);b.title=on?"取消收藏":"收藏生词"});
+ document.querySelectorAll("[data-fsword]").forEach(b=>{const[a,c]=b.dataset.fsword.split(":").map(Number);const w=((LINES[a]||{}).words||[])[c];if(!w)return;
+  const on=vCollected(w);const st=b.querySelector(".star");if(st)st.textContent=on?"★":"☆";b.classList.toggle("on",on);b.title=on?"点一下取消收藏":"点一下收藏到生词本"});
+}catch(e){}}
+function toggleVocab(w){if(!w)return;
+ if(vCollected(w)){vocab=vocab.filter(v=>!(v&&v.word===w.word));saveVocab();status("已取消收藏「"+w.word+"」")}
+ else{vocab.push(w);saveVocab();status("已收藏「"+w.word+"」到生词本")}}
+function saveVocab(){localStorage.setItem("riize_vocab",JSON.stringify(vocab));$("vocabCount").textContent=vocab.length?"("+vocab.length+")":"";if($("bVocabNum"))$("bVocabNum").innerHTML=vocab.length+"<small> 个词</small>";renderVocab();refreshVocabStars()}
 let vFlashIdx=-1,vFlashFlip=false;
 let vDeck=[],vPos=0,vOnlyUnknown=false,vKnownN=0,vUnknownN=0;
 let vOriginFilter="all"; /* word-origin-v27: all/hanja/loan/native */
@@ -1228,8 +1239,8 @@ function buildList(){
    <div class="speeds">${RATES.map(r=>`<button data-rate="${r}" data-i="${i}" class="${r===rate?"on":""}">${r}x</button>`).join("")}<span class="chev">⌄</span><button class="report-btn" data-report="${i}" title="标记这句字幕有问题">${reports[curVideo.youtubeId+":"+i]?"已报错":"报错"}</button></div>
   </div>
   <div class="detail">
-   ${(l.words||[]).map((w,wi)=>`<div class="word"><b>${esc(w.word)}</b><span class="wr">${esc(w.romanization)}</span>${originBadge(w)}<span>${esc(w.meaning)}</span><span class="pos">${esc(w.pos)}</span><button class="star" data-star="${i}:${wi}" title="收藏生词">☆</button></div>`).join("")}
-   ${(l.grammar||[]).map((g,gi)=>`<div class="grammar"><div class="grammar-head"><b>语法/表达 · ${esc(g.title)}</b><button class="gstar${gCollected(g.title,i)?" on":""}" data-gstar="${i}:${gi}" title="收藏到语法本，例句就是这一句">${gCollected(g.title,i)?"★ 已收藏":"☆ 收藏语法"}</button></div><div>${esc(g.explanation)}</div>${g.example?`<div class="ex">例：${esc(g.example)} ${esc(g.exampleTranslation)}</div>`:""}</div>`).join("")}
+   ${(l.words||[]).map((w,wi)=>`<div class="word"><b>${esc(w.word)}</b><span class="wr">${esc(w.romanization)}</span>${originBadge(w)}<span>${esc(w.meaning)}</span><span class="pos">${esc(w.pos)}</span><button class="star${vCollected(w)?" on":""}" data-star="${i}:${wi}" title="${vCollected(w)?"取消收藏":"收藏生词"}">${vCollected(w)?"★":"☆"}</button></div>`).join("")}
+   ${(l.grammar||[]).map((g,gi)=>`<div class="grammar"><div class="grammar-head"><b>语法/表达 · ${esc(g.title)}</b><button class="gstar${gCollected(g.title)?" on":""}" data-gstar="${i}:${gi}" title="${gCollected(g.title)?"点一下取消收藏语法":"收藏到语法本，例句就是这一句"}">${gCollected(g.title)?"★ 已收藏":"☆ 收藏语法"}</button></div><div>${esc(g.explanation)}</div>${g.example?`<div class="ex">例：${esc(g.example)} ${esc(g.exampleTranslation)}</div>`:""}</div>`).join("")}
   </div>
  </article>`).join("");
  document.querySelectorAll(".line").forEach(el=>{
@@ -1242,8 +1253,7 @@ function buildList(){
   });
  });
  document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=e=>{e.stopPropagation();setRate(parseFloat(b.dataset.rate));playLine(+b.dataset.i)});
- document.querySelectorAll("[data-star]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.star.split(":").map(Number);const w=LINES[a].words[c];
-  if(!vocab.some(v=>v.word===w.word)){vocab.push(w);saveVocab();b.textContent="★";status("已收藏「"+w.word+"」到生词本")}else status("「"+w.word+"」已经在生词本里了")});
+ document.querySelectorAll("[data-star]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.star.split(":").map(Number);toggleVocab(LINES[a].words[c])});
  document.querySelectorAll("[data-gstar]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.gstar.split(":").map(Number);toggleGrammar(a,c)});
  document.querySelectorAll("[data-report]").forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.report;const k=curVideo.youtubeId+":"+i;
   if(reports[k]){delete reports[k];b.textContent="报错";status("已取消第 "+(i+1)+" 句的报错标记")}
@@ -1478,11 +1488,9 @@ function updateFsOverlay(i){
  if(i<0||i>=LINES.length){box.innerHTML='<div class="fs-kor">播放后，这里会浮现当前句和生词 💙</div>';return}
  const l=LINES[i];
  box.innerHTML=`<div class="fs-rom">${esc(l.romanization)}</div><div class="fs-kor">${esc(l.korean)}</div><div class="fs-chi">${esc(l.chinese)}</div>
- <div class="fs-words">${(l.words||[]).map((w,wi)=>`<button type="button" class="fs-chip" data-fsword="${i}:${wi}" title="点一下收藏到生词本"><b>${esc(w.word)}</b>${originBadge(w)}<span>${esc(w.meaning)}</span><span class="star">${vocab.some(v=>v.word===w.word)?"★":"☆"}</span></button>`).join("")}</div>
- ${(l.grammar||[]).length?`<div class="fs-grammar">${l.grammar.map((g,gi)=>`<button type="button" class="fs-gchip" data-fsgrammar="${i}:${gi}" title="收藏到语法本，例句就是这一句"><b>语法 · ${esc(g.title)}</b><span class="star">${gCollected(g.title,i)?"★":"☆"}</span></button>`).join("")}</div>`:""}`;
- box.querySelectorAll("[data-fsword]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.fsword.split(":").map(Number);const w=LINES[a].words[c];
-  if(!vocab.some(v=>v.word===w.word)){vocab.push(w);saveVocab();b.querySelector(".star").textContent="★";status("已收藏「"+w.word+"」到生词本")}
-  else status("「"+w.word+"」已经在生词本里了")});
+ <div class="fs-words">${(l.words||[]).map((w,wi)=>`<button type="button" class="fs-chip${vCollected(w)?" on":""}" data-fsword="${i}:${wi}" title="${vCollected(w)?"点一下取消收藏":"点一下收藏到生词本"}"><b>${esc(w.word)}</b>${originBadge(w)}<span>${esc(w.meaning)}</span><span class="star">${vCollected(w)?"★":"☆"}</span></button>`).join("")}</div>
+ ${(l.grammar||[]).length?`<div class="fs-grammar">${l.grammar.map((g,gi)=>`<button type="button" class="fs-gchip${gCollected(g.title)?" on":""}" data-fsgrammar="${i}:${gi}" title="${gCollected(g.title)?"点一下取消收藏语法":"收藏到语法本，例句就是这一句"}"><b>语法 · ${esc(g.title)}</b><span class="star">${gCollected(g.title)?"★":"☆"}</span></button>`).join("")}</div>`:""}`;
+ box.querySelectorAll("[data-fsword]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.fsword.split(":").map(Number);toggleVocab(LINES[a].words[c])});
  box.querySelectorAll("[data-fsgrammar]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,c]=b.dataset.fsgrammar.split(":").map(Number);toggleGrammar(a,c)});
 }
 /* fs-overlay-drag: pointer events, transform only, position remembered as ratio */
@@ -1585,7 +1593,7 @@ $("fsExit").onclick=exitFsVocab;
 $("fsToggle").onclick=()=>{fsShown=!fsShown;$("fsOverlay").classList.toggle("min",!fsShown);$("fsToggle").textContent=fsShown?"隐藏生词":"显示生词"};
 ["fullscreenchange","webkitfullscreenchange"].forEach(ev=>document.addEventListener(ev,()=>{
  const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
- if(on){fsCur=-2;updateFsOverlay(cur);requestAnimationFrame(applyFsPos);status("全屏生词开：按住顶部拖到任意位置，右下角拖动缩放，点词可收藏")}
+ if(on){fsCur=-2;updateFsOverlay(cur);requestAnimationFrame(applyFsPos);status("全屏生词开：按住顶部拖到任意位置，右下角拖动缩放，点词收藏、再点取消")}
 }));
 
 /* ===== Anki 一键同步（AnkiConnect） ===== */
@@ -1692,7 +1700,7 @@ window.addEventListener("riize-cloud-merged",()=>{try{
  grammarBook=JSON.parse(localStorage.getItem("riize_grammar_book")||"[]");if(!Array.isArray(grammarBook))grammarBook=[];grammarBook=grammarBook.filter(x=>x&&typeof x==="object"&&x.title);grammarBook.forEach(x=>{if(!Array.isArray(x.sources))x.sources=[]});
  reports=JSON.parse(localStorage.getItem("riize_reports")||"{}");if(!reports||typeof reports!=="object"||Array.isArray(reports))reports={};
  const last=VIDEOS.find(v=>v.youtubeId===localStorage.getItem("riize_last"));if(last&&last.youtubeId!==curVideo.youtubeId){curVideo=last;LINES=curVideo.lines;cal=loadCal();try{buildList()}catch(e){}}
- renderVocab();renderGrammar();renderHome();
+ renderVocab();renderGrammar();renderHome();refreshVocabStars();refreshGrammarStars();
 }catch(e){console.warn("cloud merged refresh skipped",e);try{renderHome()}catch(_){}}});
 $("backHome").onclick=goHome;
 $("vocabBackHome").onclick=goHome;
@@ -1996,13 +2004,20 @@ function renderHomeFb(){
  var empty=$("homeEmpty");if(empty)empty.className="empty hidden";
 }
 /* ---------- 兜底学习页 ---------- */
-function vocabHas(w){try{var a=JSON.parse(lsGet("riize_vocab")||"[]");for(var i=0;i<a.length;i++)if(a[i]&&a[i].word===w.word&&a[i].romanization===w.romanization&&a[i].meaning===w.meaning)return true}catch(e){}return false}
-function toggleVocab(w,btn){
+/* fav-toggle-v29: 兜底生词与主版同键（按词）开关式，再点一次取消，同词所有位置一起变 */
+function vocabHas(w){try{var a=JSON.parse(lsGet("riize_vocab")||"[]");for(var i=0;i<a.length;i++)if(a[i]&&a[i].word===w.word)return true}catch(e){}return false}
+function toggleVocab(w,btn,lines){
  var a=[];try{a=JSON.parse(lsGet("riize_vocab")||"[]");if(!a||typeof a.length!=="number")a=[]}catch(e){a=[]}
- var idx=-1,i;for(i=0;i<a.length;i++)if(a[i]&&a[i].word===w.word&&a[i].romanization===w.romanization&&a[i].meaning===w.meaning){idx=i;break}
- if(idx>=0){a.splice(idx,1);if(btn)btn.textContent="☆"}else{a.push(w);if(btn)btn.textContent="★"}
+ var has=false,i;for(i=0;i<a.length;i++)if(a[i]&&a[i].word===w.word){has=true;break}
+ if(has){var kept=[];for(i=0;i<a.length;i++)if(!(a[i]&&a[i].word===w.word))kept.push(a[i]);a=kept}else{a.push(w)}
  lsSet("riize_vocab",JSON.stringify(a));
  try{if(window.__riizeCloudSchedule)window.__riizeCloudSchedule()}catch(e){}
+ var set={},j;for(j=0;j<a.length;j++)if(a[j]&&a[j].word)set[a[j].word]=1;
+ if(lines){var btns=document.getElementsByTagName("button");
+  for(j=0;j<btns.length;j++){var key=btns[j].getAttribute&&btns[j].getAttribute("data-fstar");if(!key)continue;
+   var pp=String(key).split(":"),ln=lines[parseInt(pp[0],10)],ww=ln&&ln.words?ln.words[parseInt(pp[1],10)]:null;if(!ww)continue;
+   var on=!!set[ww.word];btns[j].textContent=on?"★":"☆";btns[j].setAttribute("aria-label",on?"取消收藏生词":"收藏生词")}}
+ else if(btn)btn.textContent=has?"☆":"★";
 }
 function renderLearnFb(v,jump){
  var box=$("fallbackLearn");if(!box||!v)return false;
@@ -2014,7 +2029,7 @@ function renderLearnFb(v,jump){
  var html='<div class="fb-top"><a class="fb-back" href="#home" id="fbBack" aria-label="返回首页">←</a><div><div class="fb-title">'+esc(v.title)+'</div><div class="fb-meta">'+esc(v.date)+' · '+esc(v.cat)+' · 共 '+lines.length+' 句 · 点一句跳到那句播放</div></div></div>'
  +'<div class="fb-vid"><iframe id="fbPlayer" src="https://www.youtube.com/embed/'+v.id+'?rel=0&playsinline=1&enablejsapi=1&start='+start+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>'
  +'<div class="fb-tools"><button id="fbTgChi" class="on" type="button">中文开</button><button id="fbTgRom" class="on" type="button">罗马音开</button><button id="fbYt" type="button">YouTube 源</button></div>'
- +'<div class="fb-note">点任意一句，视频跳到那句播放；点 ☆ 收藏生词</div><button id="fbBackCur" class="back-cur fb-back-cur" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button><div id="fbList">';
+ +'<div class="fb-note">点任意一句，视频跳到那句播放；点 ☆ 收藏生词，再点一次取消</div><button id="fbBackCur" class="back-cur fb-back-cur" type="button" title="字幕回到正在播放的那一句">◎ 回到当前句</button><div id="fbList">';
  for(var i=0;i<lines.length;i++){var l=lines[i];
   html+='<div class="fb-line" data-fline="'+i+'"><span class="fb-ts">'+fmt(l.startSec)+'</span>'
   +'<div class="fb-rom">'+esc(l.romanization||"")+'</div>'
@@ -2022,7 +2037,7 @@ function renderLearnFb(v,jump){
   +'<div class="fb-chi">'+esc(l.chinese||"")+'</div>';
   if(l.words&&l.words.length){html+='<div class="fb-words">';
    for(var j=0;j<l.words.length;j++){var w=l.words[j];
-    html+='<span class="fb-word"><b>'+esc(w.word)+'</b> '+(typeof originBadge==="function"?originBadge(w)+" ":"")+esc(w.romanization||"")+' · '+esc(w.meaning||"")+' <button type="button" data-fstar="'+i+':'+j+'" aria-label="收藏生词">'+(vocabHas(w)?"★":"☆")+'</button></span>';}
+    html+='<span class="fb-word"><b>'+esc(w.word)+'</b> '+(typeof originBadge==="function"?originBadge(w)+" ":"")+esc(w.romanization||"")+' · '+esc(w.meaning||"")+' <button type="button" data-fstar="'+i+':'+j+'" aria-label="'+(vocabHas(w)?"取消收藏生词":"收藏生词")+'">'+(vocabHas(w)?"★":"☆")+'</button></span>';}
    html+='</div>';}
   html+='</div>';}
  html+='</div>';
@@ -2052,7 +2067,7 @@ function renderLearnFb(v,jump){
   if(star){
    var parts=String(star.getAttribute("data-fstar")).split(":");
    var li=parseInt(parts[0],10),wi=parseInt(parts[1],10);
-   if(lines[li]&&lines[li].words&&lines[li].words[wi])toggleVocab(lines[li].words[wi],star);
+   if(lines[li]&&lines[li].words&&lines[li].words[wi])toggleVocab(lines[li].words[wi],star,lines);
    return;
   }
   if(lineEl){
