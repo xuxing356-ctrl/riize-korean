@@ -1404,7 +1404,7 @@ setInterval(()=>{
  if(playing){
   if(mode==="single"&&cur>=0&&eff>=LINES[cur].endSec){
    if(loop){player.seekTo(Math.max(0,LINES[cur].startSec-cal),true)}
-   else{player.pauseVideo();status("这一句播完了，点▶重听")}
+   else{player.pauseVideo()}
   }else if(mode==="continuous"&&idx>=0)setActive(idx,true);
  }
 },200);
