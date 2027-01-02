@@ -701,8 +701,9 @@ document.getElementById("pwForm").onsubmit=function(ev){
 <button type="button" class="gr-entry" id="grEntryBtn" aria-label="进入语法复习">
 <span class="gr-entry-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>
 <span class="gr-entry-main"><span class="gr-entry-t">语法复习<span class="gr-badge">选择题 · 视频原句</span></span>
-<span class="gr-entry-s" id="grEntrySub">题目出自视频原句 · 每轮 10 道选择题 · 答完回原视频看那一句</span></span>
+<span class="gr-entry-s" id="grEntrySub">题目出自视频原句 · 含义/形式/语法挖空/单词挖空混排 · 答完回原视频看那一句</span></span>
 <span class="gr-entry-go">开始复习 →</span></button>
+<button type="button" class="gr-wrong-entry" id="grWrongEntryBtn" aria-label="进入错题本"><span>📕 错题本</span><span class="gr-wrong-entry-s" id="grWrongEntrySub">答错的题都在这里，点开看讲解、回原视频</span><span class="gr-wrong-entry-go">查看 →</span></button>
 <div class="card panel book-card">
 <div style="color:var(--mut);font-size:12.5px;line-height:1.6">收藏的语法和视频里的例句都在这个独立页面里，点例句跳回那一集那一句播放，浏览器返回可回到语法本。</div>
 <div class="book-actions" style="margin-top:10px"><button id="gFlashBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 6V5a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-1"/></svg>抽卡复习</button><button class="anki-small-btn" id="ankiSyncGrammar" title="同步语法到 Anki"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Anki</button><button class="anki-small-btn" id="ankiExportGrammar" title="导出 TSV">TSV</button></div>
@@ -738,6 +739,15 @@ document.getElementById("pwForm").onsubmit=function(ev){
 .gr-rom{font-size:12px;color:#7d9fc4;margin-top:2px;word-break:break-word}
 .gr-chi{font-size:13.5px;color:#475569;margin-top:2px;line-height:1.55}
 .gr-mark{background:rgba(217,154,171,.30);color:#8a4b5e;border-radius:5px;padding:0 3px}
+.gr-blank{display:inline-block;min-width:52px;text-align:center;color:#c07f95;background:rgba(217,154,171,.16);border-bottom:3px solid #d99aab;border-radius:6px 6px 0 0;padding:0 8px;margin:0 2px;font-weight:800}
+.gr-blank.filled{color:#4d8a6a;background:rgba(127,185,154,.20);border-bottom-color:#7fb99a}
+.gr-typechip{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;color:#fff;background:var(--blue2);border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.gr-typechip.fill{background:#c07f95}
+.gr-wrong-entry{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:14px;padding:12px 16px;margin:0 0 14px;background:rgba(249,232,236,.72);border:1px solid rgba(217,154,171,.55);font-size:14.5px;font-weight:800;color:#8a4b5e}
+.gr-wrong-entry .gr-wrong-entry-s{flex:1;font-size:12.5px;font-weight:600;color:#a06a7a}
+.gr-wrong-entry .gr-wrong-entry-go{font-size:13px;color:#c07f95}
+.gr-wrongmeta{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.6}
+.gr-remove{color:#c07f95;border-color:rgba(217,154,171,.6);font-size:12.5px;padding:7px 13px}
 .gr-question{font-size:15px;font-weight:800;color:#2f4359;margin:14px 0 4px;line-height:1.55}
 .gr-opts{display:grid;gap:8px;margin-top:10px}
 .gr-opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border-radius:13px;padding:12px 14px;font-size:14px;line-height:1.5;background:rgba(255,255,255,.66)}
@@ -1051,6 +1061,12 @@ function openVideo(video,jump){
  }
 }
 function goHome(){navigate("#home")}
+function learnBack(){
+ var back=null;
+ try{back=sessionStorage.getItem("riize_return_to");
+  sessionStorage.removeItem("riize_return_to")}catch(e){}
+ if(back==="#grammar-review"||back==="#grammar-wrong"||back==="#grammar")navigate(back);
+ else goHome()}
 function showOnly(id){
  document.body.classList.toggle("in-learn",id==="learnView");
  ["homeView","vocabView","grammarView","grammarReviewView","learnView"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
@@ -1061,9 +1077,11 @@ function navigate(hash){
 }
 function routeFromHash(){
  const h=location.hash||"#home";
+ if(!/^#play\//.test(h)){try{sessionStorage.removeItem("riize_return_to")}catch(e){}}
  if(h==="#vocab"){showOnly("vocabView");$("headSub").textContent="生词本 · 绵绵用力 久久为功 💙";renderVocab();window.scrollTo(0,0);return}
  if(h==="#grammar"){showOnly("grammarView");$("headSub").textContent="语法本 · 绵绵用力 久久为功 💙";renderGrammar();window.scrollTo(0,0);return}
  if(h==="#grammar-review"){showOnly("grammarReviewView");$("headSub").textContent="语法复习 · 绵绵用力 久久为功 💙";renderGrReview();window.scrollTo(0,0);return}
+ if(h==="#grammar-wrong"){showOnly("grammarReviewView");$("headSub").textContent="错题本 · 绵绵用力 久久为功 💙";renderGrWrongBook();window.scrollTo(0,0);return}
  const m=h.match(/^#play\/([A-Za-z0-9_-]+)(?:\/(\d+))?$/);
  if(m){const v=VIDEOS.find(x=>x.youtubeId===m[1]);if(v){openVideo(v,m[2]!==undefined?+m[2]:undefined);return}}
  showOnly("homeView");$("headSub").textContent="绵绵用力 久久为功 💙";renderHome();window.scrollTo(0,0);
@@ -1122,7 +1140,8 @@ function renderGrammar(){
  box.querySelectorAll("[data-gdel]").forEach(b=>b.onclick=()=>{const t=grammarBook[+b.dataset.gdel].title;grammarBook.splice(+b.dataset.gdel,1);saveGrammar();status("已从语法本删除「"+t+"」")});
  box.querySelectorAll("[data-gsrc]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.gsrc.split(":").map(Number);const src=grammarBook[a].sources[c];
   const v=VIDEOS.find(x=>x.youtubeId===src.videoId);if(!v){status("这条例句的视频不在物料库里了");return}
-  navigate("#play/"+v.youtubeId+"/"+src.lineIndex)});
+  try{sessionStorage.setItem("riize_return_to","#grammar")}catch(e){}
+   navigate("#play/"+v.youtubeId+"/"+src.lineIndex)});
  renderGFlash();try{grEntryRefresh()}catch(e){}}
 function renderGFlash(){
  const area=$("gFlashArea");if(!area||area.classList.contains("hidden"))return;
@@ -1218,7 +1237,13 @@ function grNormTitle(t){var s=String(t||"").replace(/[（(][^）)]*[）)]/g,"").
 function grKbOf(title){var n=grNormTitle(title),i,j;
  for(i=0;i<GR_KB.length;i++){var a=GR_KB[i].a||[GR_KB[i].k];
   for(j=0;j<a.length;j++)if(grNormTitle(a[j])===n)return GR_KB[i]}
- return null}
+ /* 变体标题模糊匹配：-았/었는데→-는데、-고 있잖아→-잖아 等，取最长别名 */
+ var core=n.replace(/^-/,"").replace(/\s+/g,""),best=null,bestLen=1;
+ if(core.length>=2)for(i=0;i<GR_KB.length;i++){var a2=GR_KB[i].a||[GR_KB[i].k];
+  for(j=0;j<a2.length;j++){
+   var ac=grNormTitle(a2[j]).replace(/^-/,"").replace(/\s+/g,"").replace(/\?$/,"");
+   if(ac.length>=2&&core.indexOf(ac)>=0&&ac.length>bestLen){best=GR_KB[i];bestLen=ac.length}}}
+ return best}
 function grShuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 function grLineOf(videoId,lineIndex){for(var i=0;i<VIDEOS.length;i++)if(VIDEOS[i].youtubeId===videoId){
  var l=VIDEOS[i].lines[lineIndex];if(l)return{v:VIDEOS[i],l:l}}return null}
@@ -1242,30 +1267,257 @@ function grFavItems(){var out=[],seen={};
    kbKey:kb?kb.k:"",fav:true,expl:e.explanation||"",example:e.example||"",exampleTranslation:e.exampleTranslation||""})});
  return out}
 function grKbByKey(k){for(var i=0;i<GR_KB.length;i++)if(GR_KB[i].k===k)return GR_KB[i];return null}
-function grPseudoKb(item){return{k:item.title,cat:"收藏语法",form:"见下方讲解与原句拆解",
- mean:String(item.expl||item.title).replace(/\s+/g," ").slice(0,60),
- use:item.expl||"",diff:"",surf:[]}}
+function grPseudoKb(item){
+ var title=String(item.title||""),expl=String(item.expl||"").replace(/\s+/g," ").trim();
+ var cat="收藏语法";
+ if(/^(은\/는|이\/가|을\/를|에|에서|으로|로|도|만|부터|까지|보다|처럼|한테|에게|마다|씩|밖에|이랑|랑|하고|와|과)/.test(title.replace(/^-/,"")))cat="助词";
+ else if(/안\s|못\s|지\s?않|지\s?마|없다/.test(title))cat="否定结构";
+ else if(/(하다|되다|있다|보다|주다|싶다|버리다|놓다|다니다|보이다)$/.test(title.replace(/[?？]$/,""))&&/^-/.test(title))cat="补助结构";
+ else if(/(잖아|잖아요|구나|군요|네요|죠|거든|다니까|네|지요)[?？]?$/.test(title)&&/^-/.test(title))cat="终结词尾";
+ else if(/(는데|지만|니까|면서|다가|려고|도록|아서|어서|으면|면|자마자|전에|후에|때|거나|든지)/.test(title)&&/^-/.test(title))cat="连接词尾/连接结构";
+ else if(/^-/.test(title))cat="终结词尾";
+ else if(/[?？]$/.test(title))cat="疑问表达";
+ else cat="惯用表达";
+ var form;
+ if(title.indexOf("아/어")>=0||title.indexOf("아서/어서")>=0)
+  form="接在谓词词干后：词干最后一个元音是ㅏ/ㅗ时用-아-一系，其余元音用-어-一系，하다变为해-；先去掉词典形-다，再按元音和谐选择「"+title+"」的对应形式。";
+ else if(title.indexOf("(으)")>=0||title.indexOf("으")>=0)
+  form="接在谓词词干后：词干有收音时用带-으-的形式，无收音时直接接后面的部分，即「"+title+"」中括号里的으按收音有无取舍。";
+ else if(title.indexOf("았/었")>=0||title.indexOf("았")>=0||title.indexOf("었")>=0)
+  form="先语末词尾-았/었-接在词干后表过去：元音ㅏ/ㅗ用-았-，其余用-었-，하다变为했-，其后再接「"+title+"」的后半部分。";
+ else if(cat==="助词")
+  form="接在名词、代词或名词性成分之后，不单独成句；成对助词按前面音节有无收音选形（如은/는、이/가、을/를），「"+title+"」在句中标记它前面成分的语法角色。";
+ else if(cat==="惯用表达"||cat==="疑问表达")
+  form="作为固定表达整体使用，不拆开逐词活用；它在句中的位置和语调决定语气，套用时把「"+title+"」整块放进相同句式即可。";
+ else if(/^-/.test(title))
+  form="接在谓词词干之后：先去掉词典形的-다，再把「"+title+"」接在词干末音节后面；接续时注意词干末音节的收音与元音，时制变化（-았/었-、-겠-）加在它前面。";
+ else
+  form="按「"+title+"」的固定结构整体接续：前半部分决定词干类型，后半部分是它标记的语法成分，套用时保持语序不变。";
+ var mean=expl?expl.split(/。|；/)[0].replace(/。$/,""):"标记「"+title+"」这一语法关系，具体含义结合原句中文理解";
+ if(mean.length>70)mean=mean.slice(0,70);
+ var level=/습니다|입니다|ㅂ니다/.test(title)?"正式敬语阶层（합쇼체），用于正式场合或对长辈、客人"
+  :/요[?？]?$/.test(title)?"礼貌非正式阶层（해요체），日常对话里最常用"
+  :/^-/.test(title)?"多为半语/非正式语气，适合关系亲近的人之间或自言自语"
+  :"口语表达，语气随语调和上下文变化";
+ var use;
+ if(cat==="连接词尾/连接结构")
+  use="使用场景：把前后两个分句连成一个句子，前句是背景/条件/原因，后句是重点；注意前后主语是否一致、后句能否接命令或提议句。语气上属于"+level+"。";
+ else if(cat==="终结词尾"||cat==="疑问表达")
+  use="使用场景：放在句末决定整句的语气（陈述、疑问、感叹或提议），说话人的态度主要靠它传达。敬语阶层："+level+"，换阶层时句尾形式要跟着换。";
+ else if(cat==="助词")
+  use="使用场景：紧跟在名词后面，标明这个成分在句中是主题、主语、宾语还是范围/方向；口语里有时省略，但省略后信息焦点会变。";
+ else if(cat==="补助结构")
+  use="使用场景：补助谓词结构，前面的动词表实际动作，后面的补助成分补充尝试、受益、状态、义务等附加意义；活用变化主要发生在后面的补助成分上。";
+ else if(cat==="否定结构")
+  use="使用场景：否定动作或状态时使用，注意否定范围是整个谓词还是其中一部分，以及与能力否定（못）、禁止（-지 마）的区别。";
+ else
+  use="使用场景：综艺和日常对话里的固定说法，整句套用最自然；语气上属于"+level+"，注意不要拆开逐词翻译。";
+ return{k:title,cat:cat,form:form,mean:mean,use:use,diff:"",surf:[]}}
+function grNormCmp(x){return String(x||"").replace(/[\s。；，、：:「」『』（）()·…—-]/g,"")}
+function grSentenceNote(q,kb,card,l){
+ var expl=String(card.explanation||q.expl||"").trim();
+ var cols=[kb.form,kb.mean,kb.use].map(grNormCmp);
+ if(q.kbKey&&expl&&cols.indexOf(grNormCmp(expl))<0
+   &&grNormCmp(expl).length>6)return expl;
+ var surf=q.blankText||"";
+ if(!surf&&kb.surf){var f=grFindSurf(l.korean,kb);if(f)surf=f.text}
+ if(!surf)surf=String(q.title||"").replace(/^-/,"").split(/[\s/（(]/)[0];
+ var idx=surf?l.korean.indexOf(surf):-1;
+ var pos=idx<0?"句中":(idx<=1?"句首":(idx+surf.length>=l.korean.length-1?"句末":"句中"));
+ var meanShort=String(kb.mean||"").split(/／|\//)[0].slice(0,34);
+ var note="原句里「"+surf+"」落在"+pos+"，把这句话的意思落到中文「"+(l.chinese||"")
+  +"」上；这里用它，是为了表达「"+meanShort
+  +"」这层关系/语气，换成普通说法会少了这一层。复习时先定位它前面的词干或名词，再连着它后面的成分整句读一遍。";
+ var parts=expl.split(/。/).filter(function(x){return x.trim().length>4});
+ var extra=parts.filter(function(x){
+  var n=grNormCmp(x);return n&&cols.indexOf(n)<0&&grNormCmp(kb.mean).indexOf(n)<0});
+ if(extra.length&&!q.kbKey)note+="卡片原注补充："+extra[extra.length-1].trim()+"。";
+ return note}
+/* grammar-cloze-v42: 新增语法挖空/单词挖空题型，与含义/形式题混排 */
+function grTypeLabel(q){
+ if(q.type==="gfill")return "语法挖空";
+ if(q.type==="wfill")return "单词挖空";
+ if(q.type==="form")return "形式识别";
+ return "语法含义"}
+function grFindSurf(kor,kb){
+ var s=String(kor||"");if(!kb||!kb.surf)return null;
+ if(kb.cat==="惯用表达"||kb.cat==="连接副词")return null;
+ var surfs=kb.surf.slice().sort(function(x,y){return y.length-x.length});
+ var best=null,i,j;
+ for(i=0;i<surfs.length;i++){
+  var raw=String(surfs[i]||""),needSpace=/\s$/.test(raw),text=raw.replace(/^\s+|\s+$/g,"");
+  if(!text)continue;
+  var from=0;
+  while(true){
+   var idx=s.indexOf(text,from);if(idx<0)break;from=idx+1;
+   var prev=idx>0?s.charAt(idx-1):"",next=idx+text.length<s.length?s.charAt(idx+text.length):"";
+   if(needSpace&&next&&" .?!…,·".indexOf(next)<0)continue;
+   if(text.length===1){
+    if(!/[\uac00-\ud7a3]/.test(prev))continue;
+    if(next&&" .?!…,·요야죠네".indexOf(next)<0)continue}
+   var score=text.length*3;
+   if(!next||" .?!…,·".indexOf(next)>=0)score+=4;
+   else if("요야죠네".indexOf(next)>=0)score+=2;
+   if(/[\uac00-\ud7a3]/.test(prev))score+=1;
+   if(idx>0)score+=1;
+   if(text.length>=s.replace(/[.?!…,·\s]/g,"").length-1)continue;
+   if(!best||score>best.score)best={idx:idx,text:text,score:score}}}
+ return best}
+function grBlankHtml(kor,q,answered){
+ var s=String(kor||"");
+ if(q.blankIdx==null||q.blankIdx<0||!q.blankText)return esc(s);
+ return esc(s.slice(0,q.blankIdx))
+  +'<span class="gr-blank'+(answered?" filled":"")+'">'+esc(answered?q.blankText:"＿＿")+"</span>"
+  +esc(s.slice(q.blankIdx+q.blankText.length))}
 function grMakeQuestion(item,type){
  var kb=item.kbKey?grKbByKey(item.kbKey):grPseudoKb(item);if(!kb)return null;
+ var got=grLineOf(item.videoId,item.lineIndex);
+ var blank=null;
+ if(type==="gfill"){
+  blank=got?grFindSurf(got.l.korean,kb):null;
+  if(!blank)type="mean"}
  var pool=GR_KB.filter(function(x){return x.k!==kb.k&&x.cat===kb.cat});
  if(pool.length<3)pool=pool.concat(GR_KB.filter(function(x){return x.k!==kb.k&&x.cat!==kb.cat}));
- var ds=grShuffle(pool).slice(0,3),opts;
- if(type==="form"){opts=ds.map(function(x){return{text:x.k,ok:false}});opts.push({text:kb.k,ok:true})}
- else{opts=ds.map(function(x){return{text:x.mean,ok:false}});opts.push({text:kb.mean,ok:true})}
+ var opts;
+ if(type==="gfill"){
+  var seenT={},ds=[];
+  pool=pool.slice().sort(function(x,y){
+   var lx=x.surf?String(x.surf[0]||"").trim().length:9;
+   var ly=y.surf?String(y.surf[0]||"").trim().length:9;
+   return Math.abs(lx-blank.text.length)-Math.abs(ly-blank.text.length)});
+  pool=grShuffle(pool.slice(0,8)).concat(pool.slice(8));
+  pool.forEach(function(x){
+   if(ds.length>=3||!x.surf)return;
+   var t=String(x.surf[0]||"").replace(/^\s+|\s+$/g,"");
+   if(!t||t===blank.text||seenT[t])return;
+   if(Math.abs(t.length-blank.text.length)>4)return;
+   seenT[t]=1;ds.push(t)});
+  if(ds.length<3){type="mean";blank=null}
+  else{opts=ds.map(function(t){return{text:t,ok:false}});
+   opts.push({text:blank.text,ok:true})}}
+ if(type==="form"){var ds2=grShuffle(pool).slice(0,3);
+  opts=ds2.map(function(x){return{text:x.k,ok:false}});opts.push({text:kb.k,ok:true})}
+ else if(type==="mean"){var ds3=grShuffle(pool).slice(0,3);
+  opts=ds3.map(function(x){return{text:x.mean,ok:false}});opts.push({text:kb.mean,ok:true})}
  return{videoId:item.videoId,lineIndex:item.lineIndex,title:item.title,kbKey:item.kbKey||"",
   fav:!!item.fav,expl:item.expl||"",example:item.example||"",exampleTranslation:item.exampleTranslation||"",
-  type:type,options:grShuffle(opts),picked:-1}}
+  type:type,options:grShuffle(opts),picked:-1,
+  blankIdx:blank?blank.idx:-1,blankText:blank?blank.text:""}}
+function grWordSurface(line,w){
+ var kor=String(line.korean||""),word=String(w.word||"");
+ if(!word)return null;
+ var idx=kor.indexOf(word);
+ if(idx>=0)return{idx:idx,text:word};
+ var stems=[];
+ if(/하다$/.test(word))stems.push(word.slice(0,-2));
+ if(/다$/.test(word))stems.push(word.slice(0,-1));
+ for(var i=0;i<stems.length;i++){
+  if(stems[i].length<2)continue;
+  idx=kor.indexOf(stems[i]);
+  if(idx>=0)return{idx:idx,text:stems[i]}}
+ return null}
+function grEligibleWords(line){
+ var out=[];
+ (line.words||[]).forEach(function(w){
+  if(!w||!w.word||w.word.length<2||!w.meaning)return;
+  if("名词动词形容词副词".indexOf(w.pos||"")<0)return;
+  if(" 하나 오늘 내일 어제 지금 여기 거기 저기 이거 그거 저거 진짜 그냥 너무 많이 조금 ".indexOf(" "+w.word+" ")>=0)return;
+  var sf=grWordSurface(line,w);if(!sf)return;
+  out.push({w:w,surf:sf})});
+ return out}
+var grWordPoolCache=null;
+function grWordPool(){
+ if(grWordPoolCache)return grWordPoolCache;
+ var byPos={},seen={};
+ VIDEOS.forEach(function(v){v.lines.forEach(function(l){
+  (l.words||[]).forEach(function(w){
+   if(!w||!w.word||w.word.length<2||!w.meaning||!w.pos)return;
+   var key=w.pos+"|"+w.word;if(seen[key])return;seen[key]=1;
+   if(!byPos[w.pos])byPos[w.pos]=[];
+   byPos[w.pos].push(w)})})});
+ grWordPoolCache=byPos;return byPos}
+function grMakeWordQuestion(item){
+ var got=grLineOf(item.videoId,item.lineIndex);if(!got)return null;
+ var w=item.wordObj,sf=grWordSurface(got.l,w);if(!sf)return null;
+ var pool=(grWordPool()[w.pos]||[]).filter(function(x){
+  return x.word!==w.word&&x.meaning!==w.meaning
+   &&got.l.korean.indexOf(x.word)<0
+   &&!/(해야|해요|했어|예요|이에요|잖아|거야|네요|죠|까요|래요)$/.test(x.word)
+   &&Math.abs(x.word.length-w.word.length)<=2});
+ if(pool.length<3)pool=(grWordPool()[w.pos]||[]).filter(function(x){
+  return x.word!==w.word&&x.meaning!==w.meaning&&got.l.korean.indexOf(x.word)<0});
+ if(pool.length<3)return null;
+ var opts=grShuffle(pool).slice(0,3).map(function(x){return{text:x.word,ok:false}});
+ opts.push({text:w.word,ok:true});
+ return{videoId:item.videoId,lineIndex:item.lineIndex,title:"生词 · "+w.word,kbKey:"",
+  fav:!!item.fav,expl:"",example:"",exampleTranslation:"",
+  type:"wfill",options:grShuffle(opts),picked:-1,
+  blankIdx:sf.idx,blankText:sf.text,word:w}}
+function grWordItems(seenLines,n){
+ var favSet={};vocab.forEach(function(v){if(v&&v.word)favSet[v.word]=1});
+ var favItems=[],allItems=[];
+ VIDEOS.forEach(function(v){v.lines.forEach(function(l,li){
+  if(seenLines[v.youtubeId+":"+li])return;
+  grEligibleWords(l).forEach(function(e){
+   var it={videoId:v.youtubeId,lineIndex:li,wordObj:e.w,fav:!!favSet[e.w.word]};
+   if(it.fav)favItems.push(it);else allItems.push(it)})})});
+ var out=[],usedWord={},usedLine={};
+ function take(list){
+  grShuffle(list).forEach(function(it){
+   if(out.length>=n)return;
+   var lk=it.videoId+":"+it.lineIndex;
+   if(usedWord[it.wordObj.word]||usedLine[lk])return;
+   usedWord[it.wordObj.word]=1;usedLine[lk]=1;out.push(it)})}
+ take(favItems);if(out.length<n)take(allItems);
+ return out}
 function grBuildRound(mode){
- var items=[],seen={},usedKb={};
+ var pattern=["mean","gfill","wfill","form","gfill","wfill","mean","gfill","form","wfill"];
+ if(mode==="wrong"){
+  var stw=grLoad(),wqs=[];
+  grShuffle(stw.wrong.slice()).slice(0,10).forEach(function(w,i){
+   var q=null;
+   if(w.qtype==="wfill"||w.word){
+    var got=grLineOf(w.videoId,w.lineIndex);
+    var wobj=w.word||null;
+    if(!wobj&&got){var wn=String(w.title||"").replace(/^生词 · /,"");
+     (got.l.words||[]).forEach(function(x){if(x.word===wn)wobj=x})}
+    if(wobj)q=grMakeWordQuestion({videoId:w.videoId,lineIndex:w.lineIndex,wordObj:wobj,fav:true})}
+   if(!q){
+    var t=w.qtype&&w.qtype!=="wfill"?w.qtype:pattern[i%pattern.length];
+    if(t==="wfill")t="gfill";
+    q=grMakeQuestion({videoId:w.videoId,lineIndex:w.lineIndex,title:w.title,
+     kbKey:(grKbOf(w.title)||{}).k||"",fav:true},t)}
+   if(q)wqs.push(q)});
+  return wqs}
+ var items=[],seen={},usedKb={},seenLines={};
  function take(list,n){var c=0;list.forEach(function(it){
    if(c>=n)return;var key=it.videoId+":"+it.lineIndex+":"+it.title;
    if(seen[key])return;if(it.kbKey&&usedKb[it.kbKey])return;
-   seen[key]=1;if(it.kbKey)usedKb[it.kbKey]=1;items.push(it);c++})}
- if(mode==="wrong"){var st=grLoad();
-  take(grShuffle(st.wrong.map(function(w){return{videoId:w.videoId,lineIndex:w.lineIndex,title:w.title,
-   kbKey:(grKbOf(w.title)||{}).k||"",fav:true}})),10)}
- else{take(grShuffle(grFavItems()),10);if(items.length<10)take(grShuffle(grAllItems()),10-items.length)}
- var qs=[];items.forEach(function(it,i){var q=grMakeQuestion(it,i%2===0?"mean":"form");if(q)qs.push(q)});
+   seen[key]=1;if(it.kbKey)usedKb[it.kbKey]=1;
+   seenLines[it.videoId+":"+it.lineIndex]=1;items.push(it);c++})}
+ take(grShuffle(grFavItems()),7);
+ if(items.length<7)take(grShuffle(grAllItems()),7-items.length);
+ var wordItems=grWordItems(seenLines,3);
+ var qs=[],gi=0,wi=0;
+ pattern.forEach(function(t){
+  var q=null;
+  if(t==="wfill"&&wi<wordItems.length)q=grMakeWordQuestion(wordItems[wi++]);
+  if(!q&&t==="gfill"){
+   for(var fj=gi;fj<items.length;fj++){
+    var fit=items[fj],fkb=fit.kbKey?grKbByKey(fit.kbKey):null;
+    var fgot=grLineOf(fit.videoId,fit.lineIndex);
+    if(fkb&&fgot&&grFindSurf(fgot.l.korean,fkb)){
+     items[fj]=items[gi];items[gi]=fit;break}}}
+  if(!q&&gi<items.length)q=grMakeQuestion(items[gi++],t==="wfill"?"gfill":t);
+  if(!q&&wi<wordItems.length)q=grMakeWordQuestion(wordItems[wi++]);
+  if(q)qs.push(q)});
+ var guard=0;
+ while(qs.length<10&&guard<30){
+  guard++;
+  var extra=grWordItems(seenLines,1);
+  if(extra.length){var q2=grMakeWordQuestion(extra[0]);
+   if(q2){qs.push(q2);seenLines[extra[0].videoId+":"+extra[0].lineIndex]=1;continue}}
+  break}
  return qs}
 function grLoad(){var d={total:0,correct:0,rounds:0,wrong:[],session:null};
  try{var s=JSON.parse(localStorage.getItem("riize_grammar_review")||"null");
@@ -1277,27 +1529,106 @@ function grHighlight(kor,kb){var s=String(kor||"");
  if(kb&&kb.surf)for(var i=0;i<kb.surf.length;i++){var idx=s.indexOf(kb.surf[i]);
   if(idx>=0)return esc(s.slice(0,idx))+'<mark class="gr-mark">'+esc(kb.surf[i])+"</mark>"+esc(s.slice(idx+kb.surf[i].length))}
  return esc(s)}
+function grExplainWordHtml(q){
+ var got=grLineOf(q.videoId,q.lineIndex);if(!got)return"";
+ var v=got.v,l=got.l,w=q.word||{};
+ var h='<div class="gr-explain"><div class="gr-ex-head"><span class="gr-ex-title">'+esc(w.word||"")+'</span>'
+  +'<span class="gr-cat">'+esc(w.pos||"生词")+"</span>"
+  +(typeof originBadge==="function"?originBadge(w):"")
+  +(q.fav?'<span class="gr-favtag">★ 收藏生词</span>':"")+"</div>";
+ if(w.romanization)h+='<div class="gr-row"><span class="gr-lab">罗马音</span><div>'+esc(w.romanization)+"</div></div>";
+ h+='<div class="gr-row"><span class="gr-lab">词义</span><div>'+esc(w.meaning||"")+"</div></div>";
+ if(q.blankText&&q.blankText!==w.word)
+  h+='<div class="gr-row"><span class="gr-lab">本句形式</span><div>原句里写作「'+esc(q.blankText)
+   +'」，是词典形「'+esc(w.word||"")+'」接词尾后的样子，挖空处填词干部分。</div></div>';
+ h+='<div class="gr-srcbox"><div class="gr-srclab">视频原句 · '+esc(v.category)+" · "+fmt(l.startSec)+" · 第 "+(q.lineIndex+1)+" 句</div>"
+  +'<div class="gr-kor">'+grHighlight(l.korean,{surf:[q.blankText]})+'</div><div class="gr-rom">'+esc(l.romanization||"")+'</div>'
+  +'<div class="gr-chi">'+esc(l.chinese||"")+"</div></div>";
+ h+='<div class="gr-actions"><button type="button" class="gr-jump" data-grjump="'+esc(q.videoId)+":"+q.lineIndex+'">▶ 回到原视频这句</button>'
+  +'<span class="gr-backhint">看完点左上返回，回到这道题</span></div></div>';
+ return h}
 function grExplainHtml(q){
+ if(q.type==="wfill")return grExplainWordHtml(q);
  var got=grLineOf(q.videoId,q.lineIndex);if(!got)return"";
  var v=got.v,l=got.l,kb=q.kbKey?grKbByKey(q.kbKey):grPseudoKb(q);
  var card=(l.grammar||[]).filter(function(g){return g.title===q.title})[0]||{};
  var ex=q.example||card.example||"",ext=q.exampleTranslation||card.exampleTranslation||"";
  var h='<div class="gr-explain"><div class="gr-ex-head"><span class="gr-ex-title">'+esc(kb.k)+'</span>'
   +'<span class="gr-cat">'+esc(kb.cat)+'</span>'+(q.fav?'<span class="gr-favtag">★ 收藏语法</span>':"")+"</div>";
+ if(q.type==="gfill"&&q.blankText)h+='<div class="gr-row"><span class="gr-lab">本句填入</span><div>「'+esc(q.blankText)+'」，是「'+esc(kb.k)+'」在本句中的实际形式。</div></div>';
  h+='<div class="gr-row"><span class="gr-lab">接续</span><div>'+esc(kb.form)+"</div></div>";
  h+='<div class="gr-row"><span class="gr-lab">核心语义</span><div>'+esc(kb.mean)+"</div></div>";
  if(kb.use)h+='<div class="gr-row"><span class="gr-lab">语用</span><div>'+esc(kb.use)+"</div></div>";
  if(kb.diff)h+='<div class="gr-row"><span class="gr-lab">易混对比</span><div>'+esc(kb.diff)+"</div></div>";
- if(card.explanation)h+='<div class="gr-row"><span class="gr-lab">本句精讲</span><div>'+esc(card.explanation)+"</div></div>";
+ h+='<div class="gr-row"><span class="gr-lab">本句精讲</span><div>'+esc(grSentenceNote(q,kb,card,l))+"</div></div>";
  h+='<div class="gr-srcbox"><div class="gr-srclab">视频原句 · '+esc(v.category)+" · "+fmt(l.startSec)+" · 第 "+(q.lineIndex+1)+" 句</div>"
   +'<div class="gr-kor">'+grHighlight(l.korean,kb)+'</div><div class="gr-rom">'+esc(l.romanization||"")+'</div>'
   +'<div class="gr-chi">'+esc(l.chinese||"")+"</div></div>";
  if(ex)h+='<div class="gr-bookex">书上例句：'+esc(ex)+(ext?" "+esc(ext):"")+"</div>";
  h+='<div class="gr-actions"><button type="button" class="gr-jump" data-grjump="'+esc(q.videoId)+":"+q.lineIndex+'">▶ 回到原视频这句</button>'
-  +'<span class="gr-backhint">看完点浏览器返回，继续复习</span></div></div>';
+  +'<span class="gr-backhint">看完点左上返回，回到这道题</span></div></div>';
  return h}
 function grBindJumps(box){box.querySelectorAll("[data-grjump]").forEach(function(b){
- b.onclick=function(){var p=b.dataset.grjump.split(":");navigate("#play/"+p[0]+"/"+p[1])}})}
+ b.onclick=function(){var p=b.dataset.grjump.split(":");
+  try{sessionStorage.setItem("riize_return_to",
+   location.hash==="#grammar-wrong"?"#grammar-wrong":"#grammar-review")}catch(e){}
+  navigate("#play/"+p[0]+"/"+p[1])}})}
+function grQuestionFromWrong(w,i){
+ var q=null;
+ if(w.qtype==="wfill"||w.word){
+  var got=grLineOf(w.videoId,w.lineIndex),wobj=w.word||null;
+  if(!wobj&&got){var wn=String(w.title||"").replace(/^生词 · /,"");
+   (got.l.words||[]).forEach(function(x){if(x.word===wn)wobj=x})}
+  if(wobj)q=grMakeWordQuestion({videoId:w.videoId,lineIndex:w.lineIndex,wordObj:wobj,fav:true})}
+ if(!q){
+  var t=w.qtype&&w.qtype!=="wfill"?w.qtype:["mean","gfill","form"][i%3];
+  var got2=grLineOf(w.videoId,w.lineIndex),expl="";
+  if(got2)(got2.l.grammar||[]).forEach(function(g){if(g.title===w.title)expl=g.explanation||""});
+  q=grMakeQuestion({videoId:w.videoId,lineIndex:w.lineIndex,title:w.title,
+   kbKey:(grKbOf(w.title)||{}).k||"",fav:true,expl:expl},t)}
+ return q}
+function grFmtDate(ts){
+ if(!ts)return"—";var d=new Date(ts);
+ function pad(n){return(n<10?"0":"")+n}
+ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())}
+function renderGrWrongBook(){
+ var box=$("grBody");if(!box)return;
+ var st=grLoad();
+ var list=st.wrong.map(function(w,i){return{w:w,i:i}})
+  .sort(function(a,b){return(b.w.ts||0)-(a.w.ts||0)});
+ var h='<div class="gr-hero"><div class="gr-hero-t">📕 错题本</div>'
+  +'<div class="gr-hero-s">答错的题都在这里：点开看讲解、回原视频那一句；只练错题答对会自动移出，也可以手动移除。</div>'
+  +'<div class="gr-stats"><span>错题 <b>'+list.length+'</b> 道</span></div>'
+  +'<div class="gr-actions"><button type="button" id="grWrongToReview">← 语法复习</button>'
+  +(list.length?'<button type="button" class="gr-primary" id="grWrongPractice">只练错题（'+list.length+'）</button>':"")
+  +"</div></div>";
+ if(!list.length)h+='<div class="gr-result"><div class="gr-hero-s">错题本是空的，漂亮 💙 去语法复习练一轮，答错的题会自动收进来。</div></div>';
+ else{
+  h+='<div class="gr-result"><div class="gr-srclab">错题列表 · 最近答错在最上面</div>';
+  list.forEach(function(e,li){
+   var w=e.w,got=grLineOf(w.videoId,w.lineIndex);
+   var typeLab=w.qtype==="wfill"?"单词挖空":w.qtype==="gfill"?"语法挖空":w.qtype==="form"?"形式识别":"语法题";
+   h+='<div class="gr-wrongitem"><button type="button" class="gr-wronghead" data-grwb="'+li+'">'
+    +esc(typeLab)+" · "+esc(w.title)+" · "+esc(got?got.l.korean:"（原句已不在物料库）")+"</button>"
+    +'<div class="gr-wrongmeta">'+esc(got?got.v.category+" · "+fmt(got.l.startSec)+" · 第 "+(w.lineIndex+1)+" 句":"")
+    +" · 答错 "+(w.count||1)+" 次 · 最近 "+grFmtDate(w.ts)
+    +(got?"<br>"+esc(got.l.chinese||""):"")+"</div>"
+    +'<div class="gr-wrongbody hidden" id="grWbb'+li+'">'
+    +(function(){var q=grQuestionFromWrong(w,li);return q?grExplainHtml(q):""})()
+    +'<div class="gr-actions"><button type="button" class="gr-remove" data-grremove="'+e.i+'">移除这道错题</button></div>'
+    +"</div></div>"});
+  h+="</div>"}
+ box.innerHTML=h;
+ $("grWrongToReview").onclick=function(){navigate("#grammar-review")};
+ var pb=$("grWrongPractice");
+ if(pb)pb.onclick=function(){navigate("#grammar-review");grStart("wrong")};
+ box.querySelectorAll("[data-grwb]").forEach(function(b){b.onclick=function(){
+  $("grWbb"+b.dataset.grwb).classList.toggle("hidden")}});
+ box.querySelectorAll("[data-grremove]").forEach(function(b){b.onclick=function(){
+  var st2=grLoad();st2.wrong.splice(+b.dataset.grremove,1);grSave(st2);
+  try{grEntryRefresh()}catch(e){}
+  status("已从错题本移除");renderGrWrongBook()}});
+ grBindJumps(box)}
 function grStart(mode){var qs=grBuildRound(mode);var st=grLoad();
  if(!qs.length){status("题库暂时为空，先去收藏几条语法吧");return}
  st.session={mode:mode,qs:qs,idx:0,score:0,done:false,ts:Date.now()};grSave(st);renderGrReview()}
@@ -1310,11 +1641,12 @@ function renderGrReview(){
   var h='<div class="gr-hero"><div class="gr-hero-t">用视频原句练语法</div>'
    +'<div class="gr-hero-s">每轮 10 道选择题，题目全部出自 4 集物料的原句；'
    +(favN?"优先考你收藏的 "+favN+" 条语法，不够再从全站语法卡补。":"你还没收藏语法，先从全站语法卡出题，收藏后会优先考收藏的。")
-   +'答完有专业讲解，还能一键回到原视频那一句。</div>'
+   +'题型混排：语法含义、形式识别、语法挖空、单词挖空。答完有专业讲解，还能一键回到原视频那一句。</div>'
    +'<div class="gr-stats"><span>已练 <b>'+st.total+'</b> 题</span><span>正确率 <b>'+rate+'</b></span>'
    +'<span>错题 <b>'+st.wrong.length+'</b> 道</span></div>'
    +'<div class="gr-actions"><button type="button" class="gr-primary" id="grStartBtn">开始一轮 · 10 题</button>'
    +(st.wrong.length?'<button type="button" id="grWrongBtn">只练错题（'+st.wrong.length+'）</button>':"")
+   +'<button type="button" id="grWrongBookBtn">📕 错题本（'+st.wrong.length+'）</button>' 
    +"</div></div>";
   if(s&&s.done){
    h+='<div class="gr-result"><div class="gr-result-t">上一轮得分 '+s.score+" / "+s.qs.length+"</div>";
@@ -1322,13 +1654,14 @@ function renderGrReview(){
    if(wrongQs.length){h+='<div class="gr-srclab">错题回顾 · 点开看讲解</div>';
     wrongQs.forEach(function(q,i){var got=grLineOf(q.videoId,q.lineIndex);
      h+='<div class="gr-wrongitem"><button type="button" class="gr-wronghead" data-grw="'+i+'">'
-      +esc(q.title)+" · "+esc(got?got.l.korean:"")+"</button>"
+      +esc(grTypeLabel(q))+" · "+esc(q.title)+" · "+esc(got?got.l.korean:"")+"</button>"
       +'<div class="gr-wrongbody hidden" id="grWb'+i+'">'+grExplainHtml(q)+"</div></div>"})}
    else h+='<div class="gr-hero-s">这一轮全对，漂亮 💙</div>';
    h+="</div>"}
   box.innerHTML=h;
   $("grStartBtn").onclick=function(){grStart("normal")};
   var wb=$("grWrongBtn");if(wb)wb.onclick=function(){grStart("wrong")};
+  var wbb=$("grWrongBookBtn");if(wbb)wbb.onclick=function(){navigate("#grammar-wrong")};
   box.querySelectorAll("[data-grw]").forEach(function(b){b.onclick=function(){
    $("grWb"+b.dataset.grw).classList.toggle("hidden")}});
   grBindJumps(box);return}
@@ -1338,13 +1671,20 @@ function renderGrReview(){
  var answered=q.picked>=0;
  var pct=Math.round((s.idx+(answered?1:0))*100/s.qs.length);
  var h2='<div class="gr-top"><span>第 '+(s.idx+1)+" / "+s.qs.length+" 题</span>"
-  +'<span>'+(s.mode==="wrong"?"错题专练":(q.fav?"★ 收藏语法":"全站语法"))+" · 得分 "+s.score+"</span></div>"
+  +'<span>'+(s.mode==="wrong"?"错题专练":(q.fav?(q.type==="wfill"?"★ 收藏生词":"★ 收藏语法"):(q.type==="wfill"?"全站生词":"全站语法")))+" · 得分 "+s.score+"</span></div>"
   +'<div class="gr-progress"><div style="width:'+pct+'%"></div></div>'
   +'<div class="gr-qcard"><div class="gr-srclab">出自 '+esc(v.category)+" · "+esc(v.title)+" · "+fmt(l.startSec)+"</div>"
-  +'<div class="gr-kor big">'+(q.type==="mean"?grHighlight(l.korean,kb):esc(l.korean))+"</div>"
-  +'<div class="gr-rom">'+esc(l.romanization||"")+'</div><div class="gr-chi">'+esc(l.chinese||"")+"</div>"
+  +'<span class="gr-typechip'+(q.type==="gfill"||q.type==="wfill"?" fill":"")+'">'+grTypeLabel(q)+"</span>"
+  +'<div class="gr-kor big">'+(q.type==="mean"?grHighlight(l.korean,kb)
+    :(q.type==="gfill"||q.type==="wfill"?grBlankHtml(l.korean,q,answered):esc(l.korean)))+"</div>"
+  +(q.type==="gfill"||q.type==="wfill"
+    ?'<div class="gr-rom">挖空题先不显示罗马音，答完讲解里有原句</div>'
+    :'<div class="gr-rom">'+esc(l.romanization||"")+"</div>")
+  +'<div class="gr-chi">'+esc(l.chinese||"")+"</div>"
   +'<div class="gr-question">'+(q.type==="mean"
     ?"这句里的「"+esc(kb.k)+"」表示什么？"
+    :q.type==="gfill"?"结合中文意思，空里应该填哪个语法形式？"
+    :q.type==="wfill"?"结合中文意思和上下文，空里应该填哪个单词？"
     :"这句表达「"+esc(kb.mean)+"」，用的是哪个语法形式？")+"</div>"
   +'<div class="gr-opts">'+q.options.map(function(o,i){
     var cls="gr-opt";if(answered){if(o.ok)cls+=" right";else if(i===q.picked)cls+=" wrong"}
@@ -1366,8 +1706,8 @@ function renderGrReview(){
    st2.wrong=st2.wrong.filter(function(w){return!(w.videoId===q2.videoId&&w.lineIndex===q2.lineIndex&&w.title===q2.title)})}
   else{var ex=null;st2.wrong.forEach(function(w){
     if(w.videoId===q2.videoId&&w.lineIndex===q2.lineIndex&&w.title===q2.title)ex=w});
-   if(ex){ex.count=(ex.count||1)+1;ex.ts=Date.now()}
-   else st2.wrong.push({videoId:q2.videoId,lineIndex:q2.lineIndex,title:q2.title,count:1,ts:Date.now()})}
+   if(ex){ex.count=(ex.count||1)+1;ex.ts=Date.now();ex.qtype=q2.type;if(q2.word)ex.word=q2.word}
+   else st2.wrong.push({videoId:q2.videoId,lineIndex:q2.lineIndex,title:q2.title,qtype:q2.type,word:q2.word||null,count:1,ts:Date.now()})}
   grSave(st2);renderGrReview()}});
  var nb=$("grNextBtn");if(nb)nb.onclick=function(){
   var st3=grLoad(),s3=st3.session;if(!s3)return;
@@ -1379,9 +1719,13 @@ function grEntryRefresh(){
  var sub=$("grEntrySub");if(!sub)return;
  var st=grLoad();
  sub.textContent=(grammarBook.length?"优先考你收藏的 "+grammarBook.length+" 条语法":"题目出自视频原句")
-  +" · 每轮 10 道选择题 · 答完回原视频看那一句"
+  +" · 每轮 10 题（含义/形式/语法挖空/单词挖空）· 答完回原视频看那一句"
   +(st.total?" · 已练 "+st.total+" 题":"")
-  +(st.wrong.length?" · 错题 "+st.wrong.length+" 道":"")}
+  +(st.wrong.length?" · 错题 "+st.wrong.length+" 道":"");
+ var wsub=$("grWrongEntrySub");
+ if(wsub)wsub.textContent=st.wrong.length
+  ?"现在有 "+st.wrong.length+" 道错题，点开看讲解、回原视频"
+  :"答错的题都在这里，点开看讲解、回原视频"}
 let manualUntil=0;
 const RATES=[0.5,0.75,1,1.25,1.5];
 function status(t){$("status").textContent=t}
@@ -2025,10 +2369,11 @@ window.addEventListener("riize-cloud-merged",()=>{try{
  const last=VIDEOS.find(v=>v.youtubeId===localStorage.getItem("riize_last"));if(last&&last.youtubeId!==curVideo.youtubeId){curVideo=last;LINES=curVideo.lines;cal=loadCal();try{buildList()}catch(e){}}
  renderVocab();renderGrammar();renderHome();refreshVocabStars();refreshGrammarStars();
 }catch(e){console.warn("cloud merged refresh skipped",e);try{renderHome()}catch(_){}}});
-$("backHome").onclick=goHome;
+$("backHome").onclick=learnBack;
 $("vocabBackHome").onclick=goHome;
 $("grammarBackHome").onclick=goHome;
 if($("grEntryBtn"))$("grEntryBtn").onclick=()=>navigate("#grammar-review");
+if($("grWrongEntryBtn"))$("grWrongEntryBtn").onclick=()=>navigate("#grammar-wrong");
 if($("grBackGrammar"))$("grBackGrammar").onclick=()=>navigate("#grammar");
 $("vFlashBtn").onclick=()=>{const a=$("vFlashArea");const open=a.classList.contains("hidden");a.classList.toggle("hidden",!open);$("vocabView").classList.toggle("reviewing",open);if(open){vBuildDeck(true);renderVFlash();try{a.scrollIntoView()}catch(e){}}else renderVocab()};
 try{routeFromHash();window.__riizeMainAlive=true}catch(e){try{renderHome()}catch(_){}}
