@@ -748,6 +748,9 @@ document.getElementById("pwForm").onsubmit=function(ev){
 .gr-wrong-entry .gr-wrong-entry-go{font-size:13px;color:#c07f95}
 .gr-wrongmeta{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.6}
 .gr-remove{color:#c07f95;border-color:rgba(217,154,171,.6);font-size:12.5px;padding:7px 13px}
+.gr-chi-toggle{font-size:12.5px;font-weight:800;border-radius:999px;padding:6px 14px;background:rgba(255,255,255,.7);color:var(--blue2);border:1px solid rgba(95,127,166,.45)}
+.gr-chi-toggle.off{background:rgba(221,232,242,.55);color:#8aa0b8}
+.gr-qtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .gr-question{font-size:15px;font-weight:800;color:#2f4359;margin:14px 0 4px;line-height:1.55}
 .gr-opts{display:grid;gap:8px;margin-top:10px}
 .gr-opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border-radius:13px;padding:12px 14px;font-size:14px;line-height:1.5;background:rgba(255,255,255,.66)}
@@ -1339,6 +1342,15 @@ function grTypeLabel(q){
  if(q.type==="wfill")return "单词挖空";
  if(q.type==="form")return "形式识别";
  return "语法含义"}
+/* gr-chi-toggle-v43: 只控制题面原句中文翻译，讲解区中文不受影响 */
+function grChiOn(){try{return localStorage.getItem("riize_gr_chi")!=="0"}catch(e){return true}}
+function grChiBtnHtml(){
+ var on=grChiOn();
+ return '<button type="button" class="gr-chi-toggle'+(on?"":" off")+'" data-grchi="1" aria-pressed="'+on+'">中文'+(on?"开":"关")+"</button>"}
+function grBindChi(box){
+ box.querySelectorAll("[data-grchi]").forEach(function(b){b.onclick=function(){
+  try{localStorage.setItem("riize_gr_chi",grChiOn()?"0":"1")}catch(e){}
+  renderGrReview()}})}
 function grFindSurf(kor,kb){
  var s=String(kor||"");if(!kb||!kb.surf)return null;
  if(kb.cat==="惯用表达"||kb.cat==="连接副词")return null;
@@ -1646,7 +1658,8 @@ function renderGrReview(){
    +'<span>错题 <b>'+st.wrong.length+'</b> 道</span></div>'
    +'<div class="gr-actions"><button type="button" class="gr-primary" id="grStartBtn">开始一轮 · 10 题</button>'
    +(st.wrong.length?'<button type="button" id="grWrongBtn">只练错题（'+st.wrong.length+'）</button>':"")
-   +'<button type="button" id="grWrongBookBtn">📕 错题本（'+st.wrong.length+'）</button>' 
+   +'<button type="button" id="grWrongBookBtn">📕 错题本（'+st.wrong.length+'）</button>'
+   +grChiBtnHtml()
    +"</div></div>";
   if(s&&s.done){
    h+='<div class="gr-result"><div class="gr-result-t">上一轮得分 '+s.score+" / "+s.qs.length+"</div>";
@@ -1662,6 +1675,7 @@ function renderGrReview(){
   $("grStartBtn").onclick=function(){grStart("normal")};
   var wb=$("grWrongBtn");if(wb)wb.onclick=function(){grStart("wrong")};
   var wbb=$("grWrongBookBtn");if(wbb)wbb.onclick=function(){navigate("#grammar-wrong")};
+  grBindChi(box);
   box.querySelectorAll("[data-grw]").forEach(function(b){b.onclick=function(){
    $("grWb"+b.dataset.grw).classList.toggle("hidden")}});
   grBindJumps(box);return}
@@ -1674,17 +1688,17 @@ function renderGrReview(){
   +'<span>'+(s.mode==="wrong"?"错题专练":(q.fav?(q.type==="wfill"?"★ 收藏生词":"★ 收藏语法"):(q.type==="wfill"?"全站生词":"全站语法")))+" · 得分 "+s.score+"</span></div>"
   +'<div class="gr-progress"><div style="width:'+pct+'%"></div></div>'
   +'<div class="gr-qcard"><div class="gr-srclab">出自 '+esc(v.category)+" · "+esc(v.title)+" · "+fmt(l.startSec)+"</div>"
-  +'<span class="gr-typechip'+(q.type==="gfill"||q.type==="wfill"?" fill":"")+'">'+grTypeLabel(q)+"</span>"
+  +'<div class="gr-qtop"><span class="gr-typechip'+(q.type==="gfill"||q.type==="wfill"?" fill":"")+'" style="margin-bottom:0">'+grTypeLabel(q)+"</span>"+grChiBtnHtml()+"</div>"
   +'<div class="gr-kor big">'+(q.type==="mean"?grHighlight(l.korean,kb)
     :(q.type==="gfill"||q.type==="wfill"?grBlankHtml(l.korean,q,answered):esc(l.korean)))+"</div>"
   +(q.type==="gfill"||q.type==="wfill"
     ?'<div class="gr-rom">挖空题先不显示罗马音，答完讲解里有原句</div>'
     :'<div class="gr-rom">'+esc(l.romanization||"")+"</div>")
-  +'<div class="gr-chi">'+esc(l.chinese||"")+"</div>"
+  +(grChiOn()?'<div class="gr-chi">'+esc(l.chinese||"")+"</div>":"")
   +'<div class="gr-question">'+(q.type==="mean"
     ?"这句里的「"+esc(kb.k)+"」表示什么？"
-    :q.type==="gfill"?"结合中文意思，空里应该填哪个语法形式？"
-    :q.type==="wfill"?"结合中文意思和上下文，空里应该填哪个单词？"
+    :q.type==="gfill"?(grChiOn()?"结合中文意思，空里应该填哪个语法形式？":"结合上下文，空里应该填哪个语法形式？")
+    :q.type==="wfill"?(grChiOn()?"结合中文意思和上下文，空里应该填哪个单词？":"结合上下文，空里应该填哪个单词？")
     :"这句表达「"+esc(kb.mean)+"」，用的是哪个语法形式？")+"</div>"
   +'<div class="gr-opts">'+q.options.map(function(o,i){
     var cls="gr-opt";if(answered){if(o.ok)cls+=" right";else if(i===q.picked)cls+=" wrong"}
@@ -1714,7 +1728,7 @@ function renderGrReview(){
   if(s3.idx+1>=s3.qs.length){s3.done=true;st3.rounds=(st3.rounds||0)+1}
   else s3.idx++;
   grSave(st3);renderGrReview();window.scrollTo(0,0)};
- grBindJumps(box)}
+ grBindChi(box);grBindJumps(box)}
 function grEntryRefresh(){
  var sub=$("grEntrySub");if(!sub)return;
  var st=grLoad();
